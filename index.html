@@ -1,0 +1,1608 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f1ea">
+<title>Рядом Дома — репетиторство и зоопсихолог</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f4f1ea;
+  --ink: #141414;
+  --mute: #86827a;
+  --line: rgba(20,20,20,.1);
+  --spring: cubic-bezier(.34,1.56,.64,1);
+  --out: cubic-bezier(.16,1,.3,1);
+  --display: "Inter Tight", "Arial Narrow", sans-serif;
+  --bw: clamp(130px,12.8vw,230px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 14px Inter, Arial, sans-serif; }
+body::before {
+  content: ""; position: fixed; z-index: 0; inset: 0; pointer-events: none;
+  opacity: .35; mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 .44 0 0 0 0 .32 0 0 0 0 .23 .22 0 0 0 0'/%3E%3C/filter%3E%3Cpath fill='%23a06e40' filter='url(%23g)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+}
+button, input, select { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #3157ab; outline-offset: 4px; }
+svg { display: block; }
+.icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#stage { position: fixed; z-index: 1; inset: 0; --w: var(--bw); perspective: 1900px; touch-action: none; user-select: none; overflow: hidden; cursor: grab; }
+#stage.dragging, #stage.dragging .book { cursor: grabbing; }
+.actor { transform-style: preserve-3d; position: absolute; top: 0; left: 0; width: 0; height: 0; pointer-events: none; }
+.floor {
+  position: absolute; width: var(--w); height: calc(var(--h) * .67); top: 0; left: 0;
+  background: rgba(58,44,28,.34); border-radius: 50%; filter: blur(16px);
+  transform-origin: center; pointer-events: none;
+}
+.book, .b3d {
+  position: absolute; inset: 0 auto auto 0; width: var(--w); height: var(--h);
+  transform-style: preserve-3d;
+}
+.book { cursor: grab; pointer-events: auto; outline-offset: 6px; }
+.book[aria-hidden="true"] { pointer-events: none; }
+body.focus .book { cursor: default; }
+.book.reading { pointer-events: auto; }
+.face { position: absolute; top: 50%; left: 50%; backface-visibility: hidden; }
+.cover, .page1, .back {
+  width: var(--w); height: var(--h); margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
+  border-radius: 2px 5px 5px 2px;
+}
+.cover {
+  transform-origin: left; transform-style: preserve-3d; backface-visibility: visible;
+  transform: translateZ(calc(var(--d) / 2)) rotateY(calc(var(--open, 0) * -158deg));
+}
+.cv, .inside { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; backface-visibility: hidden; }
+.cv { background-color: var(--cover); box-shadow: inset 0 0 0 1px #fff3; }
+.cv img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.cv::before, .cv::after { content: ""; position: absolute; pointer-events: none; }
+.cv::before {
+  z-index: 1; inset: 0 auto 0 3.2%; width: 1.6%;
+  background: linear-gradient(90deg, #21170d35, #fff7 75%, #0001);
+}
+.cv::after {
+  inset: -12%; mix-blend-mode: soft-light; opacity: .75;
+  background: linear-gradient(115deg,transparent 25%,#fff9 47%,#fff1 63%,transparent 74%);
+  transform: translateX(var(--gx, 0%));
+}
+.inside {
+  transform: rotateY(180deg) translateZ(.8px);
+  background: radial-gradient(ellipse at 30% 10%,#ffffff18,transparent 72%), var(--end);
+  box-shadow: inset 0 0 0 calc(var(--w) * .032) var(--cover), inset -12px 0 20px #22140940;
+}
+.page1 {
+  transform: translateZ(calc(var(--d) / 2 - 1.5px)); background: #fbf8f1;
+  box-shadow: inset 13px 0 14px -10px #35271865;
+  padding: calc(var(--w) * .12) calc(var(--w) * .11) calc(var(--w) * .13) calc(var(--w) * .15);
+  display: flex; flex-direction: column; gap: calc(var(--w) * .06);
+  color: #27231c; overflow: hidden; text-align: left; overflow-wrap: break-word;
+}
+.page1 small { font-size: calc(var(--w) * .041); text-transform: uppercase; letter-spacing: .12em; }
+.page1 strong { font: 700 calc(var(--w) * .12)/.94 var(--display); letter-spacing: -.045em; }
+.page1 .page-note { font-size: calc(var(--w) * .051); line-height: 1.48; margin: 0; }
+.page1 small:last-child { margin-top: auto; letter-spacing: .03em; text-transform: none; }
+.back { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); background: var(--spine); box-shadow: inset 0 0 0 1px #fff3; }
+.back::after {
+  content: ""; position: absolute; bottom: 10%; right: 11%; width: 18%; height: 7%;
+  background: repeating-linear-gradient(90deg,#fff5 0 1px,transparent 1px 3px);
+}
+.spine, .fore { width: var(--d); height: var(--h); margin: calc(var(--h) / -2) 0 0 calc(var(--d) / -2); }
+.spine {
+  transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); border-radius: 2px;
+  background: linear-gradient(90deg,#fff3,transparent 30%,#0002 82%,#0005),var(--spine);
+}
+.spine span {
+  position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%) rotate(180deg); writing-mode: vertical-rl;
+  font: 600 calc(var(--w) * .047)/1 var(--display); color: #fff; mix-blend-mode: difference; white-space: nowrap;
+}
+.fore { transform: rotateY(90deg) translateZ(calc(var(--w) / 2 - 2px)); }
+.top, .bottom { width: var(--w); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--w) / -2); }
+.top { transform: rotateX(90deg) translateZ(calc(var(--h) / 2 - 2px)); }
+.bottom { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2 - 2px)); }
+.fore, .top, .bottom {
+  background: repeating-linear-gradient(var(--stripe,90deg),#f5ecda 0 1px,#e1d7c4 1px 2px);
+  box-shadow: inset 0 0 0 1px #aa977a35; border-radius: 1px;
+}
+.top, .bottom { --stripe: 0deg; }
+.topbar { position: fixed; z-index: 15; inset: 0 0 auto; pointer-events: none; }
+.topbar button, .topbar input, .search, .booking-trigger { pointer-events: auto; }
+.count { position: absolute; top: 35px; left: 36px; margin: 0; font-size: 12px; color: #5d5850; font-variant-numeric: tabular-nums; }
+.wordmark {
+  display: grid; width: max-content; margin: 19px auto 13px; text-align: center;
+  font: 700 25px/.86 var(--display); letter-spacing: -.04em;
+}
+.search { position: relative; width: 340px; margin: 0 auto; }
+.search-shell {
+  height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 11px 0 14px;
+  border: 1px solid var(--line); border-radius: 999px; background: rgba(251,250,246,.86);
+  backdrop-filter: blur(14px); color: #645f55; box-shadow: 0 2px 8px #452d1010;
+}
+.search-shell:focus-within { border-color: #928b7d; }
+.search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--ink); font-size: 12px; }
+.search input::placeholder { color: #6d685d; opacity: 1; }
+.search kbd { font: 500 12px Inter, sans-serif; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 5px; flex: none; }
+.clear-search { flex: none; display: grid; place-items: center; width: 23px; height: 24px; border-radius: 50%; }
+.clear-search:hover { background: #17140e0d; }
+.booking-wrap { position: absolute; top: 23px; right: 34px; }
+.home-back { position: absolute; top: 23px; left: 34px; }
+.home-back .icon { margin-left: -2px; }
+.booking-trigger {
+  display: flex; align-items: center; gap: 7px; height: 39px; padding: 0 12px 0 14px;
+  border: 1px solid var(--line); border-radius: 999px; background: #f9f7f0e8;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.booking-trigger:hover { background: #ebe6da; }
+.booking-trigger .icon { width: 15px; height: 15px; }
+.pop {
+  position: absolute; margin: 7px 0 0; min-width: 100%; padding: 5px;
+  border: 1px solid var(--line); border-radius: 15px; background: #fbfaf6;
+  box-shadow: 0 12px 35px #30251527; overflow: auto; overscroll-behavior: contain; max-height: min(45vh,330px);
+}
+.pop-item {
+  display: flex; width: 100%; align-items: center; gap: 11px; min-height: 44px;
+  padding: 5px 8px; border-radius: 8px; text-align: left;
+}
+.pop-item:hover, .pop-item[aria-selected="true"] { background: #ede8dc; }
+.pop-item img { display: block; width: 24px; height: 32px; border-radius: 1px 2px 2px 1px; box-shadow: 0 2px 4px #20150033; }
+.pop-item strong { display: block; font-size: 12px; font-weight: 600; }
+.pop-item small { display: block; margin-top: 3px; color: #655f54; font-size: 11px; }
+mark { background: #ffe066; color: inherit; }
+.empty { margin: 0; padding: 13px; color: #655f54; font-size: 12px; line-height: 1.5; }
+.hero-anchor { position: fixed; z-index: 5; inset: 0; pointer-events: none; display: grid; place-items: center; }
+.hero {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  transform: translateY(var(--hero-y,0px)) scale(var(--hero-scale,1)); opacity: var(--hero-opacity,1);
+  position: relative; top: 2vh; top: 2dvh;
+}
+.hero h1 {
+  margin: 0; font: 500 clamp(40px,5.6vw,92px)/1.02 var(--display);
+  letter-spacing: -.045em; text-wrap: nowrap;
+}
+.mask { display: block; overflow: hidden; padding: .12em .08em .16em; margin: -.12em -.08em -.16em; }
+.headline-line { display: block; transform: translateY(var(--reveal,0%)); }
+.mini {
+  position: relative; display: inline-grid; place-items: center; vertical-align: -.035em;
+  width: .62em; height: .84em; margin: 0 .025em 0 .035em; perspective: 320px;
+  pointer-events: auto; transform: rotate(-9deg) scale(var(--mini-scale,1));
+  font: inherit; letter-spacing: normal; 
+}
+.mini-flip { position: absolute; inset: 0; transform: rotateY(var(--flip,0deg)); transform-style: preserve-3d; }
+.mini-face {
+  position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden;
+  border-radius: 1px .04em .04em 1px; box-shadow: 2px 2px 0 #e3d8c6, 3px 4px 8px #2f1b1240;
+}
+.mini-face + .mini-face { transform: rotateY(180deg); }
+.subline { margin: 21px 15px 23px; color: var(--mute); font-size: 14px; line-height: 1.5; }
+.primary, .secondary {
+  display: inline-flex; justify-content: center; align-items: center; gap: 9px;
+  min-height: 46px; padding: 0 18px; border-radius: 999px; white-space: nowrap;
+  font-size: 12px; font-weight: 600; pointer-events: auto;
+}
+.primary { background: var(--ink); color: #fff; border: 1px solid var(--ink); }
+.primary:hover { background: #37352e; border-color: #37352e; }
+.primary.cta .icon, .door .icon { width: 15px; height: 15px; transform: rotate(var(--arrow,0deg)); }
+.home-paths { display: flex; justify-content: center; gap: 8px; }
+.topic-controls {
+  display: flex; flex-direction: column; align-items: center;
+  zoom: var(--controls-zoom,1);
+}
+body.grid-view .topic-controls .cta { min-height: 46px; padding-inline: 18px; font-size: 14px; }
+body.grid-view .topic-controls .chip { min-height: 34px; padding-inline: 12px; font-size: 13px; font-weight: 500; }
+body.grid-view .topic-controls .chip span { font-size: 12px; }
+.secondary { border: 1px solid #221b1761; }
+.secondary:hover { background: #ebe6da; }
+.chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 29px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 999px; background: #f9f6efb8;
+  color: #4c473e; font-size: 11px; pointer-events: auto;
+}
+.chip span { opacity: .74; font-size: 11px; }
+.chip:hover { border-color: #a0988a; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.footer { position: fixed; z-index: 13; inset: auto 0 0; pointer-events: none; }
+.hints { position: absolute; left: 36px; bottom: 29px; margin: 0; color: #61594c; font-size: 11px; text-shadow: 0 0 7px var(--paper), 0 0 5px var(--paper); }
+.switch {
+  position: absolute; right: 34px; bottom: 22px; display: flex; gap: 2px; padding: 3px;
+  border: 1px solid var(--line); border-radius: 999px; background: #f9f6eff0;
+  backdrop-filter: blur(10px); pointer-events: auto;
+}
+.switch button { display: flex; min-width: 63px; height: 29px; gap: 5px; align-items: center; justify-content: center; border-radius: 999px; color: #545048; font-size: 11px; }
+.switch button[aria-pressed="true"] { background: var(--ink); color: white; }
+.switch .icon { width: 12px; height: 12px; }
+.tooltip, .toast {
+  position: fixed; z-index: 21; top: 0; left: 0; padding: 9px 12px; border-radius: 999px;
+  background: var(--ink); color: #fff; font-size: 11px; font-weight: 600; pointer-events: none;
+}
+.tooltip span { color: #dbd3c4; font-weight: 400; margin-left: 5px; }
+.toast { top: auto; left: 50%; bottom: 24px; white-space: nowrap; }
+.focus-ui { position: fixed; z-index: 13; inset: 0; pointer-events: none; }
+.focus-panel { pointer-events: auto; position: absolute; top: 50%; left: 57%; width: min(36vw,460px); transform: translateY(-50%); }
+.panel-item { opacity: var(--appear,0); transform: translateY(var(--rise,12px)); }
+.eyebrow { text-transform: uppercase; letter-spacing: .13em; font-size: 11px; color: #6e6659; font-weight: 600; margin: 0 0 10px; }
+.focus-panel h2 { font: 600 clamp(34px,4vw,62px)/.97 var(--display); letter-spacing: -.05em; margin: 0; text-wrap: balance; }
+.service-line { margin: 10px 0 16px; color: #635b4e; font-size: 14px; }
+.meta {
+  display: grid; grid-template-columns: .8fr 1fr 1.1fr; gap: 5px;
+  margin: 0; padding: 11px 0; border-block: 1px solid var(--line);
+}
+.meta dt { color: #686154; font-size: 11px; margin: 0 0 4px; }
+.meta dd { margin: 0; font-size: 12px; font-weight: 600; }
+.note { font-size: 14px; line-height: 1.55; margin: 16px 0 19px; color: #4f483e; }
+.panel-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.round {
+  display: grid; place-items: center; width: 42px; height: 42px;
+  border: 1px solid var(--line); border-radius: 50%; background: #f9f6f0e8;
+  pointer-events: auto;
+}
+.round:hover { background: #eae3d4; }
+.close { position: absolute; top: 22px; left: 34px; background: var(--ink); color: #fff; }
+.close:hover { background: #37352e; }
+.focus-nav { display: flex; gap: 9px; position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); }
+body.focus .count, body.focus .home-back, body.focus .search, body.focus .footer { visibility: hidden; }
+body.focus .hero button, body.focus .hero a { pointer-events: none; }
+body.focus #stage { cursor: default; }
+.booking {
+  position: fixed; width: min(420px, calc(100% - 32px)); max-height: calc(100dvh - 32px);
+  padding: 30px; border: 1px solid var(--line); border-radius: 21px;
+  color: var(--ink); background: var(--paper); box-shadow: 0 23px 70px #30251535;
+}
+.booking::backdrop { background: #221f1770; backdrop-filter: blur(5px); }
+.booking h2 { margin: 0 50px 9px 0; font: 600 36px/.98 var(--display); letter-spacing: -.045em; }
+.booking p { color: #625b4e; line-height: 1.5; margin: 0 0 17px; }
+.booking-close { position: absolute; top: 15px; right: 15px; width: 35px; height: 35px; }
+.booking label { display: block; font-size: 12px; font-weight: 600; margin: 0 0 5px; }
+.booking select {
+  width: 100%; min-height: 41px; margin: 0 0 14px; padding: 0 11px; border: 1px solid #221b1761;
+  border-radius: 8px; background: #fbfaf6; font-size: 14px;
+}
+.booking .primary { margin-top: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0; }
+@media (max-width: 759px) {
+  :root { --bw: min(30vw,140px); }
+  .count, .hints { display: none; }
+  .wordmark { margin-top: 16px; margin-bottom: 11px; font-size: 24px; text-shadow: 0 0 9px var(--paper), 0 0 4px var(--paper); }
+  .booking-wrap { right: 12px; top: 16px; }
+  .home-back { left: 12px; top: 16px; }
+  .home-paths .door { padding-inline: 13px; }
+  .booking-trigger { height: 34px; padding: 0 8px 0 10px; gap: 4px; font-size: 11px; }
+  .booking-trigger .icon { width: 12px; height: 12px; }
+  .search { width: min(340px, calc(100% - 76px)); }
+  .search-shell { height: 37px; }
+  .search input { font-size: 16px; }
+  .search input::placeholder { font-size: 12px; }
+  .hero h1 { font-size: 10.2vw; }
+  body[data-route="zoopsychology"] .hero h1 { font-size: 9.3vw; }
+  .subline { margin-block: 15px 17px; max-width: 27ch; font-size: 12px; }
+  .chips { margin-top: 11px; gap: 4px; max-width: 98vw; }
+  .chip { min-height: 27px; padding-inline: 7px; gap: 4px; font-size: 11px; }
+  body.grid-view .subline { font-size: 15px; max-width: 43ch; margin-block: 9px 11px; }
+  body.grid-view .chips { margin-top: 10px; gap: 6px; }
+  .switch { right: 50%; transform: translateX(50%); bottom: max(13px, env(safe-area-inset-bottom)); }
+  .toast { bottom: max(57px, calc(env(safe-area-inset-bottom) + 43px)); }
+  .close { left: 13px; top: 14px; width: 36px; height: 36px; }
+  .focus-panel {
+    inset: auto max(20px,calc((100vw - 420px) / 2)) 64px; width: auto; transform: none;
+    display: flex; flex-direction: column; justify-content: end;
+  }
+  .focus-panel h2 { font-size: clamp(28px,8vw,45px); }
+  .service-line { margin: 6px 0 10px; font-size: 12px; }
+  .eyebrow { margin-bottom: 7px; }
+  .meta { padding-block: 7px; }
+  .note { display: none; }
+  .panel-actions { margin-top: 10px; }
+  .panel-actions button { min-height: 39px; }
+  .focus-nav { bottom: max(11px,env(safe-area-inset-bottom)); }
+  .focus-nav button { width: 37px; height: 37px; }
+}
+@media (min-width: 760px) and (max-height: 560px) {
+  .count { top: 22px; }
+  .wordmark { margin-block: 9px 8px; font-size: 21px; }
+  .booking-wrap, .home-back { top: 12px; }
+  .search-shell { height: 34px; }
+  .hero h1 { font-size: clamp(38px,9.7vh,66px); }
+  .subline { margin-block: 10px 12px; }
+  .chips { margin-top: 8px; }
+}
+@media (max-width: 759px) and (max-height: 600px) {
+  .focus-panel { bottom: 51px; }
+  .focus-panel h2 { font-size: 26px; }
+  .panel-actions button { min-height: 34px; }
+  .hero h1 { font-size: min(10.2vw,9vh); }
+  body[data-route="zoopsychology"] .hero h1 { font-size: min(9.3vw,9vh); }
+  .subline { margin-block: 10px 12px; }
+}
+@media (prefers-contrast: more) {
+  .subline { color: #625c50; }
+}
+</style>
+</head>
+<body>
+<main id="main">
+  <div id="stage" aria-label="Интерактивная витрина занятий и консультаций"></div>
+  <div class="hero-anchor">
+    <section class="hero" id="hero" aria-labelledby="headline">
+      <h1 id="headline" tabindex="-1">
+        <span class="mask"><span class="headline-line" id="headline-lead">Учёба и забота</span></span>
+        <span class="mask"><span class="headline-line"><span id="headline-prefix">с</span> <button class="mini" id="shuffle" type="button" aria-label="Перемешать темы"><span class="mini-flip"></span></button> <span id="headline-suffix">пониманием.</span></span></span>
+      </h1>
+      <p class="subline" id="hero-description">Репетиторство и консультации зоопсихолога.</p>
+      <nav class="home-paths" id="home-paths" aria-label="Выбрать направление">
+        <a class="primary door" href="#tutoring">Репетиторство <span data-icon="arrow"></span></a>
+        <a class="secondary door" href="#zoopsychology">Зоопсихолог <span data-icon="arrow"></span></a>
+      </nav>
+      <div class="topic-controls" id="topic-controls" hidden>
+        <button class="primary cta" id="cta" type="button"><span></span><span data-icon="arrow"></span></button>
+        <div class="chips" id="chips" aria-label="Фильтр по темам"></div>
+      </div>
+    </section>
+  </div>
+</main>
+<header class="topbar">
+  <p class="count" id="home-count">2 направления · 12 тем</p>
+  <a class="booking-trigger home-back" id="home-back" href="#home" aria-label="Вернуться к выбору направления" hidden><span data-icon="left"></span>Назад</a>
+  <div class="wordmark" aria-label="Рядом Дома"><span>Рядом</span><span>Дома</span></div>
+  <div class="search" id="search">
+    <label class="sr-only" for="query">Поиск занятий и консультаций</label>
+    <div class="search-shell">
+      <span data-icon="search"></span>
+      <input id="query" type="text" placeholder="Найти урок или консультацию" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results" autocomplete="off" spellcheck="false">
+      <button class="clear-search" id="clear-search" type="button" aria-label="Очистить поиск" hidden><span data-icon="close"></span></button>
+      <kbd id="search-key" aria-hidden="true">/</kbd>
+    </div>
+    <div class="pop" id="results" role="listbox" aria-label="Результаты поиска" hidden></div>
+  </div>
+  <div class="booking-wrap" id="booking-wrap" hidden>
+    <button class="booking-trigger" id="booking-trigger" type="button" aria-haspopup="dialog">
+      Записаться <span data-icon="arrow"></span>
+    </button>
+  </div>
+</header>
+<footer class="footer" id="footer">
+  <p class="hints">Потяните, чтобы бросить · Прокрутите, чтобы вращать · Нажмите, чтобы открыть</p>
+  <div class="switch" id="layout-switch" aria-label="Расположение карточек" hidden>
+    <button id="orbit" type="button" aria-pressed="true"><span data-icon="orbit"></span>Орбита</button>
+    <button id="grid" type="button" aria-pressed="false"><span data-icon="grid"></span>Сетка</button>
+  </div>
+</footer>
+<section class="focus-ui" id="reader" role="dialog" aria-labelledby="book-title" aria-modal="true" hidden>
+  <button class="round close" id="close" type="button" aria-label="Закрыть карточку"><span data-icon="close"></span></button>
+  <div class="focus-panel" id="focus-panel">
+    <p class="eyebrow panel-item" id="book-category"></p>
+    <h2 class="panel-item" id="book-title"></h2>
+    <p class="service-line panel-item" id="topic-service"></p>
+    <dl class="meta panel-item">
+      <div><dt>Формат</dt><dd id="topic-format"></dd></div>
+      <div><dt>Длительность</dt><dd id="topic-length"></dd></div>
+      <div><dt>Для кого</dt><dd id="topic-audience"></dd></div>
+    </dl>
+    <p class="note panel-item" id="book-note"></p>
+    <div class="panel-actions panel-item">
+      <button class="primary" id="read" type="button" aria-pressed="true">Что разберём</button>
+      <button class="secondary" id="request" type="button" aria-haspopup="dialog">Записаться</button>
+    </div>
+  </div>
+  <nav class="focus-nav" aria-label="Листать карточки">
+    <button class="round" id="prev" type="button" aria-label="Предыдущая карточка"><span data-icon="left"></span></button>
+    <button class="round" id="next" type="button" aria-label="Следующая карточка"><span data-icon="arrow"></span></button>
+  </nav>
+</section>
+<dialog class="booking" id="booking" aria-labelledby="booking-title">
+  <button class="round booking-close" id="booking-close" type="button" aria-label="Закрыть форму"><span data-icon="close"></span></button>
+  <h2 id="booking-title">Записаться</h2>
+  <form id="booking-form">
+    <p>Демо-форма. Заявка остаётся на этой странице.</p>
+    <label for="booking-topic">Тема</label>
+    <select id="booking-topic" required></select>
+    <label for="booking-time">Удобное время</label>
+    <select id="booking-time" required>
+      <option value="">Выберите время</option>
+      <option>Будни днём</option><option>Будни вечером</option><option>Выходные</option>
+    </select>
+    <button class="primary" type="submit">Создать демо-заявку <span data-icon="arrow"></span></button>
+  </form>
+  <div id="booking-confirm" hidden>
+    <p id="booking-summary"></p>
+    <button class="primary" id="booking-done" type="button">Готово</button>
+  </div>
+</dialog>
+<div class="tooltip" id="tooltip" aria-hidden="true" hidden></div>
+<div class="toast" id="toast" aria-hidden="true" hidden></div>
+<div class="sr-only" id="announce" role="status" aria-live="polite"></div>
+<noscript><p style="position:fixed;bottom:25px;left:20px">Включите JavaScript, чтобы открыть интерактивные карточки.</p></noscript>
+<script>
+"use strict";
+
+const tutoring = "Репетиторство";
+const behavior = "Зоопсихолог";
+const routes = {
+  home:{
+    service:null, categories:[], lead:"Учёба и забота", prefix:"с", suffix:"пониманием.",
+    description:"Репетиторство и консультации зоопсихолога.",
+    search:"Найти урок или консультацию", cta:"", title:"Рядом Дома — репетиторство и зоопсихолог"
+  },
+  tutoring:{
+    service:tutoring, categories:["ОГЭ","ЕГЭ"], lead:"Подготовка", prefix:"к", suffix:"ОГЭ и ЕГЭ.",
+    description:"Подготовка по семи предметам. По математике доступны ОГЭ и базовый ЕГЭ.",
+    search:"Найти учебный предмет", cta:"Смотреть предметы", title:"Репетиторство — Рядом Дома"
+  },
+  zoopsychology:{
+    service:behavior, categories:["Собаки","Кошки"], lead:"Зоопсихолог", prefix:"для", suffix:"собак и кошек.",
+    description:"Консультации по тревожности, туалету в неположенном месте и другим изменениям поведения.",
+    search:"Найти тему консультации", cta:"Смотреть темы", title:"Зоопсихолог — Рядом Дома"
+  }
+};
+const catalog = [
+  {title:"Математика", lines:["Математика"], category:"ОГЭ · ЕГЭ (база)", service:tutoring, audience:"9 и 11 класс", duration:"50 минут", colors:["#e9dec3","#c9b996","#263a36","#222d2b","#ba4129"], art:"pencil", style:0, note:"Готовимся к ОГЭ или базовому ЕГЭ. Разбираем задания по шагам и отрабатываем темы, которые вызывают трудности."},
+  {title:"Тревожность у собак", lines:["Тревожность","у собак"], category:"Собаки", service:behavior, audience:"Владельцы собак", duration:"60 минут", colors:["#d76836","#ab3f23","#f7d297","#251e18","#f9c87a"], art:"dog", style:1, note:"Обсудим, в каких ситуациях собака тревожится, как это проявляется и что можно изменить в её повседневной обстановке."},
+  {title:"Русский язык", lines:["Русский","язык"], category:"ОГЭ · ЕГЭ", service:tutoring, audience:"9 и 11 класс", duration:"50 минут", colors:["#e9dec7","#3d5c85","#e28a53","#243e66","#5275a0"], art:"speech", style:2, note:"Разбираем экзаменационные задания, повторяем правила и тренируемся работать с текстом и письменными ответами."},
+  {title:"Тревожность у кошек", lines:["Тревожность","у кошек"], category:"Кошки", service:behavior, audience:"Владельцы кошек", duration:"60 минут", colors:["#205448","#13392d","#dbe0aa","#f4e7bd","#b7cf9c"], art:"cat", style:3, note:"Поговорим о ситуациях, которые беспокоят кошку, и о том, как её поведение меняется в разных условиях."},
+  {title:"Биология", lines:["Биология"], category:"ОГЭ · ЕГЭ", service:tutoring, audience:"9 и 11 класс", duration:"60 минут", colors:["#cabae7","#a795c8","#efc84c","#302448","#a787ce"], art:"sprout", style:4, note:"Повторяем школьную биологию, учимся работать со схемами и решаем задания ОГЭ или ЕГЭ."},
+  {title:"Собака ходит в туалет дома", lines:["Собака ходит","в туалет дома"], category:"Собаки", service:behavior, audience:"Владельцы собак", duration:"60 минут", colors:["#254ba0","#173575","#ecdbbd","#f6eacb","#7fbee2"], art:"fox", style:3, note:"Если собака ходит в туалет в неположенном месте, обсудим режим прогулок, изменения дома и обстоятельства, в которых это случается."},
+  {title:"Химия", lines:["Химия"], category:"ОГЭ", service:tutoring, audience:"9 класс", duration:"50 минут", colors:["#e95138","#b23b2a","#ffe09a","#2e2119","#f8c86c"], art:"molecule", style:1, note:"Готовимся к ОГЭ по химии. Разбираем формулы, уравнения реакций и расчётные задачи."},
+  {title:"Кошка ходит мимо лотка", lines:["Кошка ходит","мимо лотка"], category:"Кошки", service:behavior, audience:"Владельцы кошек", duration:"60 минут", colors:["#a9b0a6","#7d8d82","#26372e","#1d332b","#eae0b8"], art:"cat", style:2, note:"Разберём, как расположение лотка, наполнитель и перемены дома могут влиять на туалетные привычки кошки."},
+  {title:"Обществознание", lines:["Общество-","знание"], category:"ОГЭ · ЕГЭ", service:tutoring, audience:"9 и 11 класс", duration:"60 минут", colors:["#da6392","#aa416d","#ffdb88","#45223c","#ffcf93"], art:"bell", style:4, note:"Разбираем понятия на понятных примерах и тренируемся формулировать ответы на задания ОГЭ или ЕГЭ."},
+  {title:"Изменения поведения", lines:["Изменения","поведения"], category:"Собаки · Кошки", service:behavior, audience:"Владельцы питомцев", duration:"60 минут", colors:["#272522","#171612","#d6da8a","#e9e3bf","#cfce77"], art:"dog", style:3, note:"Обсудим нежелательное или новое поведение собаки или кошки: когда оно началось, в каких ситуациях возникает и что уже пробовали."},
+  {title:"Литература", lines:["Литература"], category:"ОГЭ · ЕГЭ", service:tutoring, audience:"9 и 11 класс", duration:"60 минут", colors:["#eee7d9","#cdc2ae","#c64835","#982e24","#cb4833"], art:"desk", style:0, note:"Разбираем произведения и экзаменационные задания. Учимся подкреплять свои мысли примерами из текста."},
+  {title:"География", lines:["География"], category:"ОГЭ", service:tutoring, audience:"9 класс", duration:"50 минут", colors:["#e5d451","#c2b235","#233c34","#273c2f","#faf0aa"], art:"globe", style:2, note:"Готовимся к ОГЭ по географии. Тренируемся читать карты, работать с данными и решать экзаменационные задания."}
+];
+const tilts = [-16,12,-8,15,-13,9,-18,11,-6,17,-12,7];
+const $ = id => document.getElementById(id);
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+const mix = (a, b, t) => a + (b - a) * t;
+const mod = (n, by) => ((n % by) + by) % by;
+const tau = Math.PI * 2;
+
+const paths = {
+  search:'<circle cx="10.5" cy="10.5" r="5.8"/><path d="m15 15 4.3 4.3"/>',
+  arrow:'<path d="M4 12h15m-5-5 5 5-5 5"/>',
+  left:'<path d="M20 12H5m5-5-5 5 5 5"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  orbit:'<ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-26 12 12)"/><circle cx="12" cy="12" r="1"/>',
+  grid:'<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/>'
+};
+for (const el of document.querySelectorAll("[data-icon]")) {
+  el.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + paths[el.dataset.icon] + '</svg>';
+}
+
+// Each illustration is printed onto a transparent raster at its requested display size.
+const drawing = {
+  pencil(c, ink, accent) {
+    c.path("M14 151C58 117 128 132 147 101 163 73 107 61 64 82 19 104 32 139 80 147c28 4 67-1 79-12", ink, 2.3);
+    c.fill("m46 139 14-33 75-80 20 18-74 81z", accent);
+    c.path("m57 129 17-13 69-74m-83 64 21 19m47-90 20 18", ink, 1.8);
+    c.fill("m46 139 16-8-9-7z", ink);
+    c.fill("m135 26 8-9q5-5 10 0l12 11q4 4 0 9l-10 7z", ink);
+  },
+  fox(c, ink, accent) {
+    c.fill("M30 155C9 133 21 97 46 90l24 5 13-31-6-41 35 26 16-3 29-28-2 42 16 26-30 22c8 32-19 52-50 51z", ink);
+    c.fill("M24 139c6-27 43-30 60-8 7 9 18 13 41 3-10 32-67 37-101 5z", accent);
+    c.fill("m130 81 31-5 10 10-30 22-19-8zM84 32l24 19-17 6zm45 18 23-23-2 28z", accent);
+    c.path("m118 73 13-3m-58 56c-10-13-24-17-36-11", accent, 2);
+    c.dot(165,84,3,ink);
+  },
+  speech(c, ink, accent) {
+    c.path("M23 42q0-20 20-20h74q18 0 18 19v43q0 18-18 18H64l-26 20 6-20q-21 0-21-18z", ink, 3);
+    c.fill("M75 88q0-16 18-16h46q20 0 20 19v35q0 16-17 16h-2l6 17-25-17H94q-19 0-19-17z", accent);
+    c.path("M94 98h45m-45 10h35m-35 10h45M40 47h72m-72 12h50m-50 12h30", ink, 2);
+  },
+  dog(c, ink, accent) {
+    c.fill("M51 133q-13-21-11-48L25 68l12-34 29-3 18 13 24-2 21-13 25 8 13 37-20 18q0 34-23 48-37 22-73-7z", accent);
+    c.fill("m65 32-29 4-11 32 17 22 16-24zm65-3 25 8 12 37-20 18-15-26z", ink);
+    c.fill("M76 105q15-19 31 0l13 20q-12 21-28 18-18 0-28-18z", ink);
+    c.fill("M81 114q10-8 23 0l-7 8h-9z", "#234136");
+    c.dot(71,86,4,ink); c.dot(115,84,4,ink);
+    c.path("M50 145q31 31 84 3m-45 9v10h14v-10", ink, 3);
+  },
+  cat(c, ink, accent) {
+    c.fill("M69 151q-47-10-47-42 0-25 22-30 16-4 28 7 1-22 19-35l1-26 23 18q10-2 16 0l24-19-2 28q14 11 14 31 0 30-25 38-12 28-73 30z", ink);
+    c.path("M37 137C-5 141-1 89 28 83m50 15q-10 11-7 31m45-44h-15m46-3h-11m-19 11 7 5 7-5m-7 5q-8 10-14 5m14-5q10 8 15 3", accent, 2.5);
+    c.path("m105 96-17-3m18 8-16 4m53-10 18-4m-16 9 15 3", accent, 1.2);
+    c.dot(108,79,2.5,accent); c.dot(140,78,2.5,accent);
+  },
+  bell(c, ink, accent) {
+    c.path("M25 51 41 63M53 27l9 19m62-18-8 18m44 6-16 11M21 108l21-3m120 4-22-4",ink,2);
+    c.fill("M45 120v-9l10-7 4-26c1-17 11-32 28-35V34q0-4 4-4t4 4v9c18 4 28 18 29 35l4 26 10 7v9z", accent);
+    c.path("M68 93 71 73q2-13 13-18m-33 58h82", ink, 2.6);
+    c.fill("M78 124h26q-3 18-13 18-10 0-13-18z", ink);
+  },
+  desk(c, ink, accent) {
+    c.path("M26 66h129v47H26zm11 47-7 45m112-45 8 45M54 113v25m73-25v25M26 98h129", ink, 3.6);
+    c.fill("m51 63 7-23 25 6 14-4 24 8-7 13z", accent);
+    c.path("m82 47-4 16m22-10 13 2m-51-3 12 2", "#fff4da", 1.4);
+    c.dot(133,56,7,ink);
+  },
+  sprout(c, ink, accent) {
+    c.path("M93 150Q86 91 108 37m-17 75Q76 82 43 71m54 17q13-24 45-32",accent,3);
+    c.fill("M107 57Q92 21 121 15q14 26-14 42zM78 96Q37 99 32 59q36-6 46 37zm25-18q8-36 49-32-5 35-49 32z",accent);
+    c.path("M62 150h61m-50 8h40",accent,2);
+    c.dot(142,106,3,accent); c.dot(38,117,3,accent);
+  },
+  molecule(c, ink, accent) {
+    c.path("M49 56 86 91 132 65m-46 26 19 50m-19-50-43 35m89-61 18 52",ink,5);
+    c.dot(49,56,19,accent); c.dot(86,91,25,ink); c.dot(132,65,18,accent);
+    c.dot(105,141,17,accent); c.dot(43,126,13,accent); c.dot(150,117,11,ink);
+    c.dot(80,85,6,accent);
+  },
+  globe(c, ink, accent) {
+    c.dot(90,86,60,accent);
+    c.path("M150 86a60 60 0 1 1-120 0 60 60 0 1 1 120 0zm-60-60c-43 24-43 96 0 120 43-24 43-96 0-120zm0 0v120M32 86h116M42 57q48 19 96 0m-96 58q48-19 96 0M65 160h50m-25-14v14",ink,2.7);
+  },
+};
+
+function coverImage(book, width) {
+  book.images ??= new Map();
+  if (book.images.has(width)) return book.images.get(width);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = Math.round(width * 1.327);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(width / 300, canvas.height / 398);
+  const [paper,,,ink,accent] = book.colors;
+  const fill = (shape, color) => { ctx.fillStyle = color; ctx.fill(new Path2D(shape)); };
+  const path = (shape, color, weight) => {
+    ctx.strokeStyle = color; ctx.lineWidth = weight; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.stroke(new Path2D(shape));
+  };
+  const dot = (x, y, r, color) => {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, tau); ctx.fillStyle = color; ctx.fill();
+  };
+  const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+  const text = (label, x, y, size, family, color = ink, align = "left", max = 252) => {
+    ctx.font = size + " " + family;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.fillText(label, x, y, max);
+  };
+  const illustration = (x, y, scale) => {
+    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+    drawing[book.art]({fill, path, dot}, ink, accent);
+    ctx.restore();
+  };
+  const serif = "Georgia, serif";
+  const sans = "Arial, sans-serif";
+  const subject = book.category.toUpperCase();
+  const service = book.service.toUpperCase();
+
+  switch (book.style) {
+    case 0:
+      path("M27 32h246M27 361h246", ink, 1.4);
+      text(subject, 28, 50, "600 11px", sans);
+      book.lines.forEach((line, i) => text(line, 26, 108 + i * 56, "500 55px", serif));
+      illustration(45, 169, 1.17);
+      text(service, 28, 377, "600 11px", sans);
+      break;
+    case 1:
+      rect(23, 21, 254, 28, ink);
+      text(subject, 150, 40, "700 11px", sans, accent, "center");
+      book.lines.forEach((line, i) => text(line.toUpperCase(), 150, (book.lines.length === 1 ? 140 : 113) + i * 58, "900 58px", sans, ink, "center"));
+      illustration(42, 178, 1.22);
+      text(service, 150, 377, "700 12px", sans, ink, "center");
+      break;
+    case 2:
+      ctx.strokeStyle = ink; ctx.lineWidth = 1.3; ctx.strokeRect(20, 19, 260, 360);
+      text(subject, 150, 47, "700 11px", sans, ink, "center");
+      illustration(56, 69, 1.04);
+      book.lines.forEach((line, i) => text(line, 150, 268 + i * 39, "italic 45px", serif, ink, "center", 232));
+      path("M101 326h98", ink, 1);
+      text(service, 150, 350, "600 11px", sans, ink, "center");
+      break;
+    case 3:
+      text(subject, 150, 34, "600 10px", sans, ink, "center");
+      book.lines.forEach((line, i) => text(line, 150, 98 + i * 53, "600 56px", serif, ink, "center"));
+      ctx.strokeStyle = accent; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(150, 252, 110, 89, 0, 0, tau); ctx.stroke();
+      illustration(48, 162, 1.15);
+      text(service, 150, 370, "600 12px", sans, ink, "center");
+      break;
+    case 4:
+      rect(22, 23, 256, 221, ink);
+      illustration(46, 28, 1.17);
+      path("M35 230h230", accent, 1);
+      text(subject, 35, 220, "600 10px", sans, accent);
+      book.lines.forEach((line, i) => text(line, 25, 295 + i * 44, "700 48px", sans));
+      text(service, 27, 373, "600 11px", sans);
+      break;
+  }
+  // A very light ink fleck makes the flat cover ink read as printed stock.
+  let seed = (catalog.indexOf(book) + 1) * 943;
+  for (let i = 0; i < 1800; i++) {
+    seed = (seed * 16807) % 2147483647;
+    const x = seed % 300;
+    seed = (seed * 16807) % 2147483647;
+    rect(x, seed % 398, .65, .65, i % 3 ? ink + "23" : paper + "80");
+  }
+  const url = canvas.toDataURL("image/png");
+  book.images.set(width, url);
+  return url;
+}
+
+const stage = $("stage");
+const heroNode = $("hero");
+const topicControls = $("topic-controls");
+const searchShell = $("search").querySelector(".search-shell");
+const queryNode = $("query");
+const resultNode = $("results");
+const bookingNode = $("booking");
+const bookingTopic = $("booking-topic");
+const bookingTime = $("booking-time");
+const panelNode = $("focus-panel");
+const readerNode = $("reader");
+const tooltip = $("tooltip");
+const toast = $("toast");
+const mini = $("shuffle");
+const miniFaces = Array.from({length:2}, () => {
+  const image = new Image();
+  image.className = "mini-face";
+  image.alt = "";
+  mini.firstElementChild.append(image);
+  return image;
+});
+const titleLines = [...document.querySelectorAll(".headline-line")];
+const layoutMetrics = {copyHeight:0,controlsHeight:0,searchBottom:0};
+const panelItems = [...document.querySelectorAll(".panel-item")];
+const cta = $("cta");
+const doors = [...$("home-paths").querySelectorAll("a")];
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+const spring = (p, k, d) => ({p, v:0, to:p, k, d});
+const ui = {
+  heroY:spring(0,120,19), heroScale:spring(1,150,21), heroOpacity:spring(1,100,20),
+  lines:[spring(115,120,19),spring(115,120,19)], panel:panelItems.map(() => spring(0,115,19)),
+  arrow:spring(0,180,19), doors:doors.map(() => spring(0,180,19)), mini:spring(1,170,16), flip:spring(0,68,16),
+  toast:spring(0,120,18)
+};
+const forces = {
+  x:[120,17], y:[120,17], z:[140,20], rx:[160,18], ry:[160,18], rz:[120,15],
+  s:[170,21], o:[90,19], open:[110,20]
+};
+const ids = Object.keys(forces);
+const state = {
+  W:0, H:0, bw:0, bh:0, depth:0, mobile:false, ring:[], length:0,
+  t:0, revealAt:0, phase:.105, phaseV:0, route:null, grid:false, category:"", query:"", results:[], active:[],
+  searchOpen:false, selection:-1, focus:null, focusTime:0, read:true,
+  returnTo:null, hover:null, mx:.5, my:.5, px:0, py:0, moved:false, drag:null,
+  nextFlip:2.6, flipIndex:0, flipBook:0, toastUntil:0, reduced:motionPreference.matches
+};
+
+function createBook(book, index) {
+  const actor = document.createElement("div");
+  actor.className = "actor";
+  actor.innerHTML = '<div class="floor" aria-hidden="true"></div>' +
+    '<button class="book" type="button"><span class="b3d">' +
+    '<span class="face back"></span><span class="face top"></span><span class="face bottom"></span>' +
+    '<span class="face fore"></span><span class="face spine"><span></span></span>' +
+    '<span class="face page1"><small></small><strong></strong><span class="page-note"></span><small></small></span>' +
+    '<span class="face cover"><span class="cv"><img alt="" draggable="false"></span><span class="inside"></span></span>' +
+    '</span></button>';
+  const button = actor.querySelector(".book");
+  const image = actor.querySelector(".cv img");
+  button.dataset.book = index;
+  button.setAttribute("aria-label", "Открыть «" + book.title + "»");
+  const page = actor.querySelector(".page1");
+  page.children[0].textContent = book.category;
+  page.children[1].textContent = book.title;
+  page.children[2].textContent = book.note;
+  page.children[3].textContent = book.audience + " · " + book.duration;
+  actor.querySelector(".spine span").textContent = book.title;
+  image.src = coverImage(book, 900);
+  actor.style.setProperty("--cover", book.colors[0]);
+  actor.style.setProperty("--spine", book.colors[1]);
+  actor.style.setProperty("--end", book.colors[2]);
+  actor.style.opacity = "0";
+  stage.append(actor);
+  return {
+    ...book, data:book, index, actor, button, floor:actor.querySelector(".floor"),
+    seed:Math.sin(index * 91.7) * .5 + .5, tilt:tilts[index], rank:index,
+    p:{x:0,y:0,z:-70,rx:0,ry:0,rz:tilts[index],s:.15,o:0,open:0},
+    v:Object.fromEntries(ids.map(id => [id,0])),
+    target:{}, accessible:null
+  };
+}
+const books = catalog.map(createBook);
+for (const category of [...routes.tutoring.categories,...routes.zoopsychology.categories]) {
+  const chip = document.createElement("button");
+  const total = document.createElement("span");
+  chip.type = "button";
+  chip.className = "chip";
+  chip.dataset.category = category;
+  chip.setAttribute("aria-pressed", "false");
+  chip.append(category, total);
+  total.textContent = String(catalog.filter(book => book.category.includes(category)).length);
+  chip.addEventListener("click", () => {
+    state.category = state.category === category ? "" : category;
+    updateFilters();
+  });
+  $("chips").append(chip);
+}
+
+
+function rebuildRing() {
+  state.ring = [];
+  let previous = null;
+  let distance = 0;
+  const rx = state.W * (state.mobile ? .5 : .42);
+  const ry = state.H * (state.mobile ? .42 : .43);
+  const root = n => Math.sign(n) * Math.sqrt(Math.abs(n));
+  for (let i = 0; i <= 720; i++) {
+    const theta = i * tau / 720;
+    const x = root(Math.cos(theta)) * rx;
+    const y = root(Math.sin(theta)) * ry;
+    if (previous) distance += Math.hypot(x - previous.x, y - previous.y);
+    previous = {x, y, distance};
+    state.ring.push(previous);
+  }
+  state.length = distance;
+}
+
+function ringAt(turn) {
+  const distance = mod(turn,1) * state.length;
+  let low = 0;
+  let high = state.ring.length - 1;
+  while (low + 1 < high) {
+    const middle = (low + high) >> 1;
+    if (state.ring[middle].distance < distance) low = middle;
+    else high = middle;
+  }
+  const a = state.ring[low];
+  const b = state.ring[high];
+  const weight = (distance - a.distance) / (b.distance - a.distance || 1);
+  return {x:mix(a.x,b.x,weight),y:mix(a.y,b.y,weight)};
+}
+
+function resize() {
+  state.W = stage.clientWidth;
+  state.H = stage.clientHeight;
+  state.mobile = state.W < 760;
+  state.bw = state.mobile ? Math.min(state.W * .30,140) : clamp(state.W * .128,130,230);
+  state.bh = state.bw * 1.327;
+  state.depth = state.bw * .085;
+  for (const [name,value] of [["w",state.bw],["h",state.bh],["d",state.depth]]) {
+    stage.style.setProperty("--" + name, value + "px");
+  }
+  rebuildRing();
+  if (state.drag?.index != null) releaseCapture();
+}
+
+function normalize(text) {
+  return text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+}
+
+function highlight(node, text, query) {
+  if (!query) {
+    node.textContent = text;
+    return;
+  }
+  const chars = [...text];
+  const boundaries = [0];
+  let normalized = "";
+  for (const char of chars) {
+    normalized += normalize(char);
+    boundaries.push(normalized.length);
+  }
+  let from = 0;
+  let at = normalized.indexOf(query);
+  while (at >= 0) {
+    const first = boundaries.findIndex(position => position >= at);
+    const last = boundaries.findIndex(position => position >= at + query.length);
+    node.append(chars.slice(from,first).join(""));
+    const mark = document.createElement("mark");
+    mark.textContent = chars.slice(first,last).join("");
+    node.append(mark);
+    from = last;
+    at = normalized.indexOf(query, boundaries[last]);
+  }
+  node.append(chars.slice(from).join(""));
+}
+
+function entry(book, term) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "pop-item";
+  const image = new Image();
+  image.alt = "";
+  image.style.backgroundColor = book.colors[0];
+  image.src = coverImage(book.data,120);
+  const text = document.createElement("span");
+  const title = document.createElement("strong");
+  const subtitle = document.createElement("small");
+  highlight(title, book.title, term);
+  highlight(subtitle, book.service + " · " + book.category, term);
+  text.append(title, subtitle);
+  button.append(image, text);
+  button.addEventListener("click", () => openBook(book.index,queryNode));
+  resultNode.append(button);
+  return button;
+}
+
+function emptyMessage(parent, message) {
+  const label = document.createElement("p");
+  label.className = "empty";
+  label.textContent = message;
+  parent.append(label);
+}
+
+function renderResults() {
+  resultNode.replaceChildren();
+  const term = normalize(state.query.trim());
+  if (!state.results.length) {
+    emptyMessage(resultNode, "Ничего не найдено…");
+    return;
+  }
+  state.results.forEach((book, index) => {
+    const element = entry(book,term);
+    element.id = "option-" + index;
+    element.tabIndex = -1;
+    element.setAttribute("role","option");
+    element.setAttribute("aria-selected","false");
+    element.addEventListener("pointerdown", event => event.preventDefault());
+  });
+}
+
+function selectResult(index) {
+  state.selection = index;
+  for (const item of resultNode.querySelectorAll("[role='option']")) {
+    const selected = item.id === "option-" + index;
+    item.setAttribute("aria-selected",String(selected));
+    if (selected) {
+      queryNode.setAttribute("aria-activedescendant",item.id);
+      item.scrollIntoView({block:"nearest"});
+    }
+  }
+  if (index === -1) queryNode.removeAttribute("aria-activedescendant");
+}
+
+function showResults(open) {
+  state.searchOpen = open && !readerNode.contains(document.activeElement) && state.focus === null && Boolean(state.query.trim());
+  resultNode.hidden = !state.searchOpen;
+  queryNode.setAttribute("aria-expanded",String(state.searchOpen));
+  if (!state.searchOpen) selectResult(-1);
+}
+
+function updateFilters() {
+  const term = normalize(state.query.trim());
+  const matches = book => !term || [book.title,book.service,book.category].some(value => normalize(value).includes(term));
+  state.results = routeBooks().filter(book => matches(book) && (!state.category || book.category.includes(state.category)));
+  state.active = [...state.results].sort((a,b) => a.rank - b.rank);
+  for (const chip of $("chips").children) {
+    chip.hidden = !routes[state.route].categories.includes(chip.dataset.category);
+    chip.setAttribute("aria-pressed",String(chip.dataset.category === state.category));
+  }
+  $("clear-search").hidden = !state.query;
+  $("search-key").hidden = Boolean(state.query);
+  renderResults();
+  selectResult(-1);
+  showResults(document.activeElement === queryNode);
+}
+
+function routeBooks() {
+  const service = routes[state.route].service;
+  return service ? books.filter(book => book.service === service) : books;
+}
+
+function routeFromHash() {
+  const name = location.hash.slice(1);
+  return Object.hasOwn(routes,name) ? name : "home";
+}
+
+function kickBooks() {
+  books.forEach(book => {
+    book.v.rz += (book.index % 2 ? 1 : -1) * (110 + book.seed * 90);
+    book.v.z += 300 + book.seed * 200;
+  });
+}
+
+function setGrid(grid) {
+  if (state.route === "home" || state.grid === grid) return;
+  state.grid = grid;
+  document.body.classList.toggle("grid-view",grid);
+  state.hover = null;
+  $("orbit").setAttribute("aria-pressed",String(!grid));
+  $("grid").setAttribute("aria-pressed",String(grid));
+  cta.firstElementChild.textContent = grid ? "Вернуться к орбите" : routes[state.route].cta;
+  kickBooks();
+}
+
+function setRoute(name, moveFocus = true) {
+  if (state.route === name) return;
+  const started = state.route !== null;
+  if (bookingNode.open) {
+    bookingReturn = null;
+    bookingNode.close();
+  }
+  if (state.focus !== null) closeBook();
+  releaseCapture();
+  if (state.grid) setGrid(false);
+  else if (started) kickBooks();
+  const route = routes[name];
+  const home = name === "home";
+  state.route = name;
+  state.category = "";
+  state.query = "";
+  state.hover = null;
+  state.phaseV = 0;
+  queryNode.value = "";
+  document.body.dataset.route = name;
+  document.title = route.title;
+  $("headline-lead").textContent = route.lead;
+  $("headline-prefix").textContent = route.prefix;
+  $("headline-suffix").textContent = route.suffix;
+  $("hero-description").textContent = route.description;
+  queryNode.placeholder = route.search;
+  cta.firstElementChild.textContent = route.cta;
+  for (const id of ["home-paths","home-count"]) $(id).hidden = !home;
+  for (const id of ["home-back","booking-wrap","layout-switch","topic-controls"]) $(id).hidden = home;
+  updateFilters();
+  showResults(false);
+  state.revealAt = state.t;
+  if (started && !state.reduced) ui.lines.forEach(line => {
+    line.p = 115;
+    line.v = 0;
+    line.to = 115;
+  });
+  state.flipBook = 0;
+  state.nextFlip = state.t + 2.6;
+  ui.flip.p = ui.flip.to;
+  ui.flip.v = 0;
+  const side = state.flipIndex % 2;
+  setMiniFace(miniFaces[side],0);
+  setMiniFace(miniFaces[1-side],1);
+  if (started && moveFocus) $("headline").focus({preventScroll:true});
+}
+
+function goToRoute(name, moveFocus = true) {
+  setRoute(name,moveFocus);
+  if (routeFromHash() !== name) location.hash = name;
+}
+
+window.addEventListener("hashchange", () => setRoute(routeFromHash()));
+
+function showToast(message) {
+  toast.textContent = message;
+  $("announce").textContent = message;
+  toast.hidden = false;
+  state.toastUntil = state.t + 1.85;
+}
+
+function shuffle() {
+  const shuffled = [...books];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i],shuffled[j]] = [shuffled[j],shuffled[i]];
+  }
+  shuffled.forEach((book,i) => {
+    const direction = (i % 2 ? 1 : -1);
+    book.rank = i;
+    book.tilt = direction * (5 + Math.random() * 15);
+    book.v.rz += direction * (150 + Math.random() * 240);
+    book.v.z += 350 + Math.random() * 230;
+  });
+  state.phaseV += .05;
+  updateFilters();
+  showToast("Карточки перемешаны");
+}
+
+function setMiniFace(face, index) {
+  const pool = routeBooks();
+  const book = pool[mod(index,pool.length)];
+  face.src = coverImage(book.data,160);
+  face.style.backgroundColor = book.colors[0];
+}
+
+function fillPanel(book) {
+  $("book-category").textContent = book.category;
+  $("book-title").textContent = book.title;
+  $("topic-service").textContent = book.service;
+  $("topic-format").textContent = "Онлайн";
+  $("topic-length").textContent = book.duration;
+  $("topic-audience").textContent = book.audience;
+  $("book-note").textContent = book.note;
+  $("read").setAttribute("aria-pressed","true");
+}
+
+function focusableBook(book, active) {
+  const accessibility = state.focus === null ? (active ? "available" : "hidden") : (state.focus === book.index ? "reading" : "hidden");
+  if (book.accessible === accessibility) return;
+  book.accessible = accessibility;
+  book.button.tabIndex = accessibility === "available" ? 0 : -1;
+  book.button.setAttribute("aria-hidden",String(accessibility !== "available"));
+  book.button.classList.toggle("reading",accessibility === "reading");
+}
+
+function openBook(index, trigger) {
+  const book = books[index];
+  if (!book) return;
+  if (state.route === "home") goToRoute(book.service === tutoring ? "tutoring" : "zoopsychology",false);
+  const entering = state.focus === null;
+  if (entering) state.returnTo = trigger || document.activeElement;
+  showResults(false);
+  releaseCapture();
+  state.hover = null;
+  state.focus = index;
+  state.focusTime = state.t;
+  state.read = true;
+  fillPanel(book);
+  if (entering) {
+    document.body.classList.add("focus");
+    heroNode.inert = true;
+    $("footer").inert = true;
+    $("search").inert = true;
+    readerNode.hidden = false;
+    readerNode.append($("booking-wrap"));
+    $("close").focus({preventScroll:true});
+  }
+  books.forEach(item => focusableBook(item,false));
+  ui.panel.forEach(value => { value.p = 0; value.v = 0; });
+}
+
+function closeBook() {
+  if (state.focus === null) return;
+  state.focus = null;
+  state.hover = null;
+  readerNode.hidden = true;
+  document.querySelector(".topbar").append($("booking-wrap"));
+  document.body.classList.remove("focus");
+  heroNode.inert = false;
+  $("footer").inert = false;
+  $("search").inert = false;
+  const target = state.returnTo;
+  state.returnTo = null;
+  books.forEach(book => focusableBook(book,state.active.includes(book)));
+  if (target?.isConnected && target.getAttribute("aria-hidden") !== "true") target.focus({preventScroll:true});
+  else cta.focus({preventScroll:true});
+  showResults(false);
+}
+
+function browse(delta) {
+  const list = state.active.some(book => book.index === state.focus) ? state.active : routeBooks();
+  const current = list.findIndex(book => book.index === state.focus);
+  openBook(list[mod(current + delta,list.length)].index);
+}
+
+function prepareBookingTopics() {
+  const choices = routeBooks().map(book => new Option(book.title + " · " + book.category,String(book.index)));
+  bookingTopic.replaceChildren(...choices);
+}
+
+let bookingReturn = null;
+function openBooking() {
+  if (bookingNode.open) return;
+  bookingReturn = document.activeElement;
+  $("booking-confirm").hidden = true;
+  $("booking-form").hidden = false;
+  prepareBookingTopics();
+  if (state.focus !== null) bookingTopic.value = String(state.focus);
+  bookingTime.value = "";
+  showResults(false);
+  bookingNode.showModal();
+  bookingTopic.focus({preventScroll:true});
+}
+
+$("booking-trigger").addEventListener("click",openBooking);
+$("request").addEventListener("click",openBooking);
+$("booking-close").addEventListener("click",() => bookingNode.close());
+$("booking-done").addEventListener("click",() => bookingNode.close());
+bookingNode.addEventListener("click",event => {
+  if (event.target !== bookingNode) return;
+  const bounds = bookingNode.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom) bookingNode.close();
+});
+bookingNode.addEventListener("close",() => {
+  if (bookingReturn?.isConnected && !bookingReturn.closest("[hidden]")) bookingReturn.focus({preventScroll:true});
+  bookingReturn = null;
+});
+$("booking-form").addEventListener("submit",event => {
+  event.preventDefault();
+  const topic = catalog[Number(bookingTopic.value)];
+  if (!topic || !bookingTime.value) return;
+  $("booking-summary").textContent = "Демо-заявка готова. «" + topic.title + "» · " + bookingTime.value.toLowerCase() +
+    ". Данные никуда не отправлены.";
+  $("booking-form").hidden = true;
+  $("booking-confirm").hidden = false;
+  $("booking-done").focus({preventScroll:true});
+});
+
+const throwMessages = ["Хороший бросок.", "Карточка вернётся на место.", "Гравитация по желанию."];
+
+function trackPointer(event) {
+  state.px = event.clientX;
+  state.py = event.clientY;
+  state.mx = clamp(state.px / state.W,0,1);
+  state.my = clamp(state.py / state.H,0,1);
+  state.moved = true;
+}
+
+function releaseCapture() {
+  if (!state.drag) return;
+  const {pointer} = state.drag;
+  state.drag = null;
+  if (stage.hasPointerCapture(pointer)) stage.releasePointerCapture(pointer);
+  stage.classList.remove("dragging");
+}
+
+stage.addEventListener("pointerdown", event => {
+  if (!event.isPrimary || event.button !== 0 || state.drag) return;
+  const button = event.target.closest(".book");
+  if (state.focus !== null && button) return;
+  if (state.focus === null && !button && state.grid) return;
+  const index = button ? Number(button.dataset.book) : null;
+  trackPointer(event);
+  if (button) button.focus({preventScroll:true});
+  state.drag = {
+    pointer:event.pointerId, index, startX:event.clientX, startY:event.clientY,
+    x:event.clientX, y:event.clientY, time:event.timeStamp, vx:0, vy:0,
+    moved:false, backdrop:state.focus !== null
+  };
+  state.hover = null;
+  stage.setPointerCapture(event.pointerId);
+  if (!state.drag.backdrop) stage.classList.add("dragging");
+});
+
+stage.addEventListener("pointermove", event => {
+  const drag = state.drag;
+  if (!drag || event.pointerId !== drag.pointer) return;
+  trackPointer(event);
+  const x = event.clientX;
+  const y = event.clientY;
+  const dx = x - drag.x;
+  const dy = y - drag.y;
+  const dt = Math.max(6,event.timeStamp - drag.time);
+  drag.vx = mix(drag.vx,clamp(dx * (1000 / 60) / dt,-45,45),.68);
+  drag.vy = mix(drag.vy,clamp(dy * (1000 / 60) / dt,-45,45),.68);
+  drag.moved ||= Math.hypot(x-drag.startX,y-drag.startY) >= 6;
+  if (drag.index === null && drag.moved && !drag.backdrop) {
+    const delta = (dx + dy * .45) * .006;
+    state.phase += delta;
+    state.phaseV = clamp(delta * .26,-.13,.13);
+  }
+  drag.x = x;
+  drag.y = y;
+  drag.time = event.timeStamp;
+});
+
+stage.addEventListener("pointerup", event => {
+  const drag = state.drag;
+  if (!drag || event.pointerId !== drag.pointer) return;
+  releaseCapture();
+  if (drag.backdrop) {
+    if (!drag.moved) closeBook();
+    return;
+  }
+  if (drag.index === null) return;
+  const book = books[drag.index];
+  const moved = drag.moved || Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY) >= 6;
+  if (!moved) {
+    openBook(drag.index,book.button);
+    return;
+  }
+  const freshness = 1 - clamp((event.timeStamp - drag.time - 20) / 110,0,1);
+  book.v.x = drag.vx * 60 * freshness;
+  book.v.y = drag.vy * 60 * freshness;
+  book.v.z = 380 * freshness;
+  book.v.rz = drag.vx * 18 * freshness;
+  showToast(throwMessages[Math.floor(Math.random() * throwMessages.length)]);
+});
+
+for (const type of ["pointercancel","lostpointercapture"]) {
+  stage.addEventListener(type,event => {
+    if (state.drag?.pointer === event.pointerId) releaseCapture();
+  });
+}
+
+stage.addEventListener("click", event => {
+  const button = event.target.closest(".book");
+  if (button && event.detail === 0 && state.focus === null) openBook(Number(button.dataset.book),button);
+});
+
+document.addEventListener("pointermove", event => {
+  if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+  trackPointer(event);
+  if (state.focus !== null || state.drag) return;
+  const button = event.target.closest(".book");
+  if (button) state.hover = Number(button.dataset.book);
+  else if (state.hover !== null) {
+    const bounds = books[state.hover].button.getBoundingClientRect();
+    const overStage = event.target === stage;
+    if (!overStage || event.clientX < bounds.left - 8 || event.clientX > bounds.right + 8 ||
+      event.clientY < bounds.top - 8 || event.clientY > bounds.bottom + 8) state.hover = null;
+  }
+});
+
+document.addEventListener("pointerleave", () => {
+  state.mx = .5;
+  state.my = .5;
+  state.hover = null;
+});
+
+document.addEventListener("wheel", event => {
+  if (state.grid || state.focus !== null || state.drag || event.target.closest(".pop")) return;
+  event.preventDefault();
+  const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? state.H : 1;
+  const delta = (event.deltaY || event.deltaX) * scale * .00009;
+  if (state.reduced) state.phase += clamp(delta * 4,-.25,.25);
+  else state.phaseV += clamp(delta,-.14,.14);
+}, {passive:false});
+
+queryNode.addEventListener("input", () => {
+  state.query = queryNode.value;
+  updateFilters();
+});
+queryNode.addEventListener("focus", () => showResults(true));
+queryNode.addEventListener("blur", () => showResults(false));
+queryNode.addEventListener("keydown", event => {
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (!state.query.trim()) return;
+    showResults(true);
+    event.preventDefault();
+    const count = state.results.length;
+    if (!count) return;
+    const initial = event.key === "ArrowDown" ? 0 : count - 1;
+    const next = state.selection === -1 ? initial : mod(state.selection + (event.key === "ArrowDown" ? 1 : -1),count);
+    selectResult(next);
+  }
+  if (event.key === "Enter" && state.query.trim() && state.results.length) {
+    event.preventDefault();
+    openBook(state.results[Math.max(0,state.selection)].index,queryNode);
+  }
+});
+$("clear-search").addEventListener("click", () => {
+  queryNode.value = "";
+  state.query = "";
+  updateFilters();
+  queryNode.focus({preventScroll:true});
+});
+document.addEventListener("pointerdown", event => {
+  if (state.searchOpen && !$("search").contains(event.target)) showResults(false);
+});
+document.addEventListener("keydown", event => {
+  if (bookingNode.open) return;
+  if (event.key === "Escape") {
+    if (state.focus !== null) closeBook();
+    else if (document.activeElement === queryNode) {
+      showResults(false);
+      queryNode.blur();
+    }
+    event.preventDefault();
+    return;
+  }
+  if (state.focus !== null) {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      browse(event.key === "ArrowRight" ? 1 : -1);
+      event.preventDefault();
+    }
+    if (event.key === "Tab") {
+      const controls = [...readerNode.querySelectorAll("button")].filter(button => !button.closest("[hidden]"));
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        last.focus(); event.preventDefault();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        first.focus(); event.preventDefault();
+      }
+    }
+    return;
+  }
+  if (event.key === "/" && !event.altKey && !event.ctrlKey && !event.metaKey && !event.target.matches("input,textarea,[contenteditable]")) {
+    event.preventDefault();
+    queryNode.focus({preventScroll:true});
+  }
+});
+
+$("close").addEventListener("click",closeBook);
+$("prev").addEventListener("click",() => browse(-1));
+$("next").addEventListener("click",() => browse(1));
+$("read").addEventListener("click", () => {
+  state.read = !state.read;
+  $("read").setAttribute("aria-pressed",String(state.read));
+});
+cta.addEventListener("click",() => setGrid(!state.grid));
+$("orbit").addEventListener("click",() => setGrid(false));
+$("grid").addEventListener("click",() => setGrid(true));
+mini.addEventListener("click",shuffle);
+for (const [button,value,hover] of [[mini,ui.mini,1.12],[cta,ui.arrow,-45],...doors.map((door,i) => [door,ui.doors[i],-45])]) {
+  const standard = value.p;
+  button.addEventListener("pointerenter",() => { value.to = state.reduced ? standard : hover; });
+  button.addEventListener("pointerleave",() => { value.to = standard; });
+}
+window.addEventListener("resize", resize);
+motionPreference.addEventListener("change", event => {
+  state.reduced = event.matches;
+  state.phaseV = 0;
+  state.nextFlip = state.t + 2.6;
+});
+
+function gridGeometry(count) {
+  const {W,H,bw,bh,mobile} = state;
+  const columns = mobile ? 3 : count === 7 ? 4 : 6;
+  const rows = Math.ceil(count / columns) || 1;
+  const gapY = mobile ? clamp(H*.016,7,14) : clamp(H*.028,12,26);
+  const gapX = mobile ? clamp(W*.042,9,17) : clamp(W*.036,16,50);
+  const maxWidth = (W * (mobile ? .89 : .86) - gapX * (columns - 1)) / columns;
+  const compact = H < 650;
+  const heightShare = mobile ? (compact ? .48 : .54) : (compact ? .44 : .47);
+  const centerShare = mobile && !compact ? .675 : compact ? .69 : .68;
+  const heroCenter = H * .52;
+  const heroHalfHeight = (layoutMetrics.copyHeight * .56 + layoutMetrics.controlsHeight) / 2;
+  const heroY = Math.max(-.21 * H - Math.min(18,H * .028),
+    layoutMetrics.searchBottom + 14 + heroHalfHeight - heroCenter);
+  const top = heroCenter + heroY + heroHalfHeight + 14;
+  const bottom = H * .94;
+  const gapHeight = gapY * (rows - 1);
+  const available = Math.min(H * heightShare,bottom - top);
+  const maxHeight = Math.max(1,(available - gapHeight) / rows);
+  const scale = Math.min(.78,.24 * H / bh,maxWidth / bw,maxHeight / bh);
+  const halfGrid = (bh * scale * rows + gapHeight) / 2;
+  const centerY = clamp(H * centerShare,top + halfGrid,bottom - halfGrid);
+  return {columns,rows,scale,heroY,centerY,dx:bw * scale + gapX,dy:bh * scale + gapY};
+}
+
+function mobileOrbitTop(scale,z) {
+  const {H,bw,bh,depth} = state;
+  const projection = 1900 / (1900 - Math.max(0,z + depth / 2 + 10));
+  const clearTop = layoutMetrics.searchBottom + 10;
+  return H / 2 + (clearTop - H / 2) / projection + Math.hypot(bw,bh) * scale / 2;
+}
+
+function placement(book, position, grid, mx, my) {
+  const {W,H,bw,bh,active,mobile} = state;
+  const depth = .6 + book.seed * .8;
+  const t = state.reduced ? 0 : state.t;
+  const hovered = state.hover === book.index;
+  const angle = state.phase / tau + position / Math.max(1,active.length);
+  const ring = ringAt(angle);
+  let x = W / 2 + ring.x;
+  let y = H * .53 + ring.y;
+  let scale = 1;
+  if (state.grid) {
+    const row = Math.floor(position / grid.columns);
+    const length = Math.min(grid.columns,active.length - row * grid.columns);
+    x = W / 2 + (position % grid.columns - (length - 1) / 2) * grid.dx - mx * 11 * depth;
+    y = grid.centerY + (row - (grid.rows - 1) / 2) * grid.dy - my * 8 * depth;
+    scale = grid.scale;
+  } else {
+    if (mobile) {
+      const top = clamp((-ring.y / H - .16) / .26,0,1);
+      const approach = top * top * (3 - 2 * top);
+      const heroTop = H * .52 - (layoutMetrics.copyHeight + layoutMetrics.controlsHeight) / 2;
+      const room = heroTop - layoutMetrics.searchBottom - 22;
+      const topScale = clamp(room / Math.hypot(bw,bh),.46,.77);
+      scale = mix(1,topScale,approach);
+      const inset = Math.hypot(bw,bh) * scale / 2 + 5;
+      x = mix(x,clamp(x,inset,W-inset),approach);
+    } else if (ring.y < -.20 * H && Math.abs(ring.x) < .2 * W) {
+      const a = 1 - Math.abs(ring.x) / (.2 * W);
+      const clearance = a * a * (3 - 2 * a);
+      y -= clearance * (.17 * H + .35 * bh);
+      scale *= 1 - .25 * clearance;
+    }
+    if (mobile && Math.abs(ring.x) > .34 * W) {
+      const clearance = 1 - clamp(Math.abs(y - .465 * H) / Math.max(112,.24 * H),0,1);
+      x += Math.sign(ring.x) * bw * .45 * clearance;
+      scale *= 1 - .17 * clearance;
+    }
+    x -= mx * 38 * depth;
+    y -= my * 26 * depth;
+    y += Math.sin(t * .7 + book.index * 1.7) * 5;
+    if (!state.reduced && state.moved && !hovered && !state.drag) {
+      const dx = x - state.px;
+      const dy = y - state.py;
+      const distance = Math.hypot(dx,dy);
+      const range = bw * 1.25;
+      if (distance > 1 && distance < range) {
+        const force = (1 - distance / range) ** 2 * bw * .35 / distance;
+        x += dx * force;
+        y += dy * force;
+      }
+    }
+  }
+  let rz = state.grid ? book.tilt * .12 : book.tilt + Math.sin(t * .61 + book.index * 1.2) * 3;
+  if (hovered) rz *= .45;
+  const z = hovered ? 70 : state.grid ? 0 : mix(-22,18,book.seed);
+  const s = scale * (hovered ? 1.07 : 1);
+  if (mobile && !state.grid) {
+    const ceiling = mobileOrbitTop(s,z);
+    const upperArc = clamp(-ring.y / (.42 * H),0,1);
+    y = Math.max(ceiling,y + Math.max(0,ceiling-.11 * H) * upperArc ** 3);
+  }
+  return {x,y,z,rx:my * -16,ry:mx * 22,rz,s,o:1,open:hovered ? .06 : 0};
+}
+
+function targets(book, position, grid, mx, my) {
+  const {W,H,bw,bh,mobile} = state;
+  const target = placement(book, Math.max(0,position),grid,mx,my);
+  const drag = state.drag;
+  if (state.focus === book.index) {
+    const scale = mobile ? Math.min(1.6,.56*H/bh,.43*W/bw,(H < 650 ? .38 : .46)*H/bh) :
+      Math.min(1.6,.56*H/bh);
+    const open = state.read && (state.reduced || state.t - state.focusTime >= .65);
+    return {
+      x:mobile ? W * .5 + (open ? bw * scale * .49 : 0) : Math.max(bw * scale * 1.5 + 30,.53 * W - bw * scale / 2 - 24),
+      y:H * (mobile ? .34 : .5),z:120,rx:my * -5,ry:-12 + mx * 5,rz:0,s:scale,o:1,
+      open:open ? .92 : .038
+    };
+  }
+  if (state.focus !== null) {
+    const angle = Math.atan2((target.y - H*.53) / H,(target.x - W*.5) / W);
+    return {...target,x:target.x + Math.cos(angle) * .62 * W,y:target.y + Math.sin(angle) * .62 * H,z:-90,o:0,s:.7,open:0};
+  }
+  if (drag?.index === book.index) {
+    if (!drag.moved) return {...target,z:110,s:1.1,open:0};
+    const projection = (1900 - 110) / 1900;
+    return {
+      x:W / 2 + (drag.x - W / 2) * projection,y:H / 2 + (drag.y - H / 2) * projection,
+      z:110,rx:clamp(-drag.vy * 3,-55,55),ry:clamp(drag.vx * 3,-55,55),
+      rz:book.tilt + clamp(drag.vx * 2.2,-60,60),s:1.1,o:1,open:0
+    };
+  }
+  if (position === -1) {
+    return {...target,x:book.p.x,y:H+1.2*bh,z:-120,rz:book.tilt > 0 ? 66 : -66,s:.65,o:0,open:0};
+  }
+  if (!state.reduced && state.t < .25 + book.index * .07) {
+    return {x:W*.5,y:H*.52,z:-70,rx:0,ry:0,rz:book.tilt,s:.15,o:0,open:0};
+  }
+  return target;
+}
+
+function stepSpring(s, dt) {
+  if (state.reduced) { s.p = s.to; s.v = 0; return; }
+  s.v += ((s.to - s.p) * s.k - s.v * s.d) * dt;
+  s.p += s.v * dt;
+}
+
+function advanceBook(book, dt) {
+  const {p,v,target} = book;
+  const dragged = state.drag?.index === book.index && state.drag.moved;
+  for (const id of ids) {
+    if (state.reduced || (dragged && (id === "x" || id === "y" || id === "z"))) {
+      p[id] = target[id]; v[id] = 0;
+    } else {
+      const [k,d] = forces[id];
+      v[id] += ((target[id] - p[id]) * k - v[id] * d) * dt;
+      p[id] += v[id] * dt;
+    }
+  }
+}
+
+function renderBook(book) {
+  const {p,button,actor,floor} = book;
+  const {bw,bh} = state;
+  const scale = Math.max(.04,p.s);
+  if (state.mobile && !state.grid && state.focus === null && state.drag?.index !== book.index) {
+    const ceiling = mobileOrbitTop(scale,p.z);
+    if (p.y < ceiling) {
+      p.y = ceiling;
+      book.v.y = Math.max(0,book.v.y);
+    }
+  }
+  const x = p.x - bw / 2;
+  const y = p.y - bh / 2;
+  const a = clamp(p.o,0,1);
+  const lift = Math.max(0,p.z) / 120;
+  actor.style.opacity = a > .995 ? 1 : a.toFixed(3);
+  button.style.transform = "translate3d(" + x + "px," + y + "px," + p.z + "px) rotateZ(" + p.rz +
+    "deg) rotateX(" + p.rx + "deg) rotateY(" + p.ry + "deg) scale(" + scale + ")";
+  button.style.setProperty("--open",clamp(p.open,0,1));
+  button.style.setProperty("--gx",clamp(p.ry*2,-80,80) + "%");
+  floor.style.opacity = clamp(.50 - lift * .22,.05,.55);
+  floor.style.transform = "translate3d(" + (x + 8 + lift*18) + "px," + (y + bh*.48 + lift*17) + "px,-4px) rotate(" +
+    p.rz + "deg) scale(" + (scale * (1 + lift * .21)) + "," + (scale * .85) + ")";
+}
+
+
+function aimInterface(grid) {
+  const focused = state.focus !== null;
+  ui.heroY.to = state.grid ? grid.heroY : 0;
+  ui.heroScale.to = state.grid ? .56 : 1;
+  ui.heroOpacity.to = focused ? 0 : 1;
+  ui.lines.forEach((line,i) => { line.to = state.reduced || state.t - state.revealAt > .10 + i*.105 ? 0 : 115; });
+  ui.panel.forEach((item,i) => { item.to = focused && (state.reduced || state.t - state.focusTime > .13 + i*.043) ? 1 : 0; });
+  ui.toast.to = state.t < state.toastUntil ? 1 : 0;
+  if (!state.reduced && state.t >= state.nextFlip) {
+    state.nextFlip = state.t + 2.6;
+    state.flipIndex++;
+    state.flipBook++;
+    setMiniFace(miniFaces[state.flipIndex % 2],state.flipBook);
+    ui.flip.to = state.flipIndex * 180;
+  }
+}
+
+let tooltipBook = null;
+function renderTooltip() {
+  const index = state.hover;
+  if (index === null || state.drag || state.focus !== null) {
+    tooltip.hidden = true;
+    return;
+  }
+  if (tooltipBook !== index) {
+    const service = document.createElement("span");
+    service.textContent = "· " + books[index].service;
+    tooltip.replaceChildren(books[index].title, service);
+    tooltipBook = index;
+  }
+  tooltip.hidden = false;
+  const x = clamp(state.px + 15,7,state.W - tooltip.offsetWidth - 7);
+  const y = state.py > state.H - 58 ? state.py - 44 : state.py + 18;
+  tooltip.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+}
+
+function renderInterface() {
+  heroNode.style.setProperty("--hero-y", ui.heroY.p + "px");
+  heroNode.style.setProperty("--hero-scale", ui.heroScale.p);
+  const controlsZoom = state.route === "home" ? 1 : 1 / ui.heroScale.p;
+  heroNode.style.setProperty("--controls-zoom",controlsZoom.toFixed(4));
+  heroNode.style.setProperty("--hero-opacity",clamp(ui.heroOpacity.p,0,1));
+  titleLines.forEach((node,i) => node.style.setProperty("--reveal",Math.max(-1,ui.lines[i].p) + "%"));
+  panelItems.forEach((node,i) => {
+    const progress = clamp(ui.panel[i].p,0,1);
+    node.style.setProperty("--appear",progress);
+    node.style.setProperty("--rise",((1-progress) * 13) + "px");
+  });
+  cta.style.setProperty("--arrow", ui.arrow.p + "deg");
+  doors.forEach((door,i) => door.style.setProperty("--arrow",ui.doors[i].p + "deg"));
+  mini.style.setProperty("--mini-scale", ui.mini.p);
+  mini.style.setProperty("--flip", ui.flip.p + "deg");
+  const alpha = clamp(ui.toast.p,0,1);
+  toast.style.opacity = alpha;
+  toast.style.transform = "translate(-50%," + (12 * (1-alpha)) + "px)";
+  if (alpha < .003 && state.t >= state.toastUntil) toast.hidden = true;
+}
+
+const gridObserver = new ResizeObserver(() => {
+  layoutMetrics.controlsHeight = topicControls.getBoundingClientRect().height;
+  layoutMetrics.copyHeight = (heroNode.getBoundingClientRect().height - layoutMetrics.controlsHeight) / ui.heroScale.p;
+  layoutMetrics.searchBottom = searchShell.getBoundingClientRect().bottom;
+});
+for (const node of [heroNode,topicControls,searchShell]) gridObserver.observe(node);
+
+resize();
+setRoute(routeFromHash(),false);
+for (const book of books) {
+  book.p.x = state.W *.5;
+  book.p.y = state.H *.52;
+}
+const uiSprings = [
+  ui.heroY,ui.heroScale,ui.heroOpacity,ui.arrow,ui.mini,ui.flip,ui.toast,...ui.lines,...ui.panel,...ui.doors
+];
+let lastFrame = performance.now();
+function frame(now) {
+  const elapsed = Math.max(0,(now-lastFrame) / 1000);
+  const dt = Math.min(elapsed,.033);
+  lastFrame = now;
+  state.t += elapsed;
+  if (!state.reduced) {
+    state.phase += .035 * dt + state.phaseV * dt * 60;
+    state.phaseV *= .93 ** (dt * 60);
+  }
+  const mx = state.reduced ? 0 : state.mx - .5;
+  const my = state.reduced ? 0 : state.my - .5;
+  const grid = gridGeometry(state.active.length);
+  for (const book of books) {
+    const position = state.active.indexOf(book);
+    book.target = targets(book,position,grid,mx,my);
+    focusableBook(book,position !== -1);
+  }
+  aimInterface(grid);
+  for (let i = 0; i < 4; i++) {
+    for (const book of books) advanceBook(book,dt/4);
+    for (const value of uiSprings) stepSpring(value,dt/4);
+  }
+  const depth = [...books].sort((a,b) => a.p.z - b.p.z || a.p.y - b.p.y || a.index - b.index);
+  depth.forEach((book,i) => {
+    book.actor.style.zIndex = i + 1;
+    renderBook(book);
+  });
+  renderInterface();
+  renderTooltip();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
