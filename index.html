@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Refresh the CSP hashes whenever the inline stylesheet or script changes. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9tDfGxn8g/BQibPlM6Pdo190dlRBtm5SCrudq6CEMeY='; style-src 'sha256-Gete69wfiigd/4f7XVTC54wo1+aG0jfgPWh1mdX14qA='; img-src 'self' data: blob:; font-src https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2 https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsD8ah8QA.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsH8ag.woff2; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nUHZI9u0hUQ/PQn4BZ3finDQSnPIULO7enDtJMOdWIw='; style-src 'sha256-V5Yy++66g9goxrFyDvU4SrSIObmk6nWkPQRXTcahLcA='; img-src 'self' data: blob:; font-src https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2 https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsD8ah8QA.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsH8ag.woff2; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f1ea">
@@ -108,13 +108,13 @@ body.focus .book { cursor: default; }
   background: linear-gradient(115deg,transparent 25%,#fff9 47%,#fff1 63%,transparent 74%);
   transform: translateX(var(--gx, 0%));
 }
-.book.cover-turned .cv { transform: scaleX(-1); }
+.book.cover-turned .cv { transform: scaleX(-1); background-color: #fbf8f1; box-shadow: none; }
 .book.cover-turned .cv > img { visibility: hidden; }
 .book.cover-turned .cv::before, .book.cover-turned .cv::after { opacity: 0; }
 .cover-pricing {
   position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
   gap: calc(var(--w) * .07); padding: calc(var(--w) * .1); visibility: hidden;
-  background: #fbf8f1; color: #27231c; box-shadow: inset 0 0 0 1px var(--end);
+  background: #fbf8f1; color: #27231c;
   border-radius: inherit; text-align: left;
 }
 .book.cover-turned .cover-pricing { visibility: visible; }
@@ -822,7 +822,6 @@ function createBook(book, index) {
   actor.querySelector(".spine span").textContent = book.title;
   actor.style.setProperty("--cover", book.colors[0]);
   actor.style.setProperty("--spine", book.colors[1]);
-  actor.style.setProperty("--end", book.colors[2]);
   actor.style.opacity = "0";
   stage.append(actor);
   return {
