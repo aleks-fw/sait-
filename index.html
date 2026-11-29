@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Refresh the CSP hashes whenever the inline stylesheet or script changes. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4DkOExEw8hb2M63Wror83szElgpEppIuwMeiiTvlxMg='; style-src 'sha256-W/2F9yQzoqG6anx/Ne6tUzluJnYpzZuj0khlndHh/+o='; img-src 'self' data: blob:; font-src https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2 https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsD8ah8QA.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsH8ag.woff2; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZSY6oGrizmJYjYLceig4MQLMPhMk43WNuJpafZ8oGE8='; style-src 'sha256-0IwSr8qn3R/8Uve3iTnLejVraj9+jA6SPysx2wb2l4I='; img-src 'self' data: blob:; font-src https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2 https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsD8ah8QA.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsH8ag.woff2; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f1ea">
@@ -92,10 +92,10 @@ body.focus .book { cursor: default; }
   border-radius: 2px 5px 5px 2px;
 }
 .cover {
-  transform-origin: left; transform-style: preserve-3d; backface-visibility: visible;
+  transform-origin: left; backface-visibility: visible;
   transform: translateZ(calc(var(--d) / 2)) rotateY(calc(var(--open, 0) * -158deg));
 }
-.cv, .inside { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; backface-visibility: hidden; }
+.cv { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
 .cv { background-color: var(--cover); box-shadow: inset 0 0 0 1px #fff3; }
 .cv img { width: 100%; height: 100%; display: block; pointer-events: none; }
 .cv::before, .cv::after { content: ""; position: absolute; pointer-events: none; }
@@ -108,14 +108,7 @@ body.focus .book { cursor: default; }
   background: linear-gradient(115deg,transparent 25%,#fff9 47%,#fff1 63%,transparent 74%);
   transform: translateX(var(--gx, 0%));
 }
-.inside {
-  visibility: hidden;
-  transform: rotateY(180deg) translateZ(.8px);
-  background: radial-gradient(ellipse at 30% 10%,#ffffff18,transparent 72%), var(--end);
-  box-shadow: inset 0 0 0 calc(var(--w) * .032) var(--cover), inset -12px 0 20px #22140940;
-}
-.book.show-inside .inside { visibility: visible; }
-.book.show-inside .cv { visibility: hidden; }
+.book.cover-turned .cv { transform: scaleX(-1); box-shadow: inset 0 0 0 1px var(--end); }
 .page1 {
   transform: translateZ(calc(var(--d) / 2 - 1.5px)); background: #fbf8f1;
   box-shadow: inset 13px 0 14px -10px #35271865;
@@ -500,7 +493,7 @@ body.focus #stage { cursor: default; }
       <span class="face back"></span><span class="face top"></span><span class="face bottom"></span>
       <span class="face fore"></span><span class="face spine"><span></span></span>
       <span class="face page1"><small></small><strong></strong><span class="page-note"></span><small></small></span>
-      <span class="face cover"><span class="cv"><img alt="" draggable="false"></span><span class="inside"></span></span>
+      <span class="face cover"><span class="cv"><img alt="" draggable="false"></span></span>
     </span></button>
   </div>
 </template>
@@ -1564,7 +1557,7 @@ function targets(book, position, grid, mx, my) {
       Math.min(1.6,.56*H/bh);
     const open = state.read && (state.reduced || state.t - state.focusTime >= .65);
     return {
-      x:mobile ? W * .5 + (open ? bw * scale * .49 : 0) : Math.max(bw * scale * 1.5 + 30,.53 * W - bw * scale / 2 - 24),
+      x:mobile ? W * .5 : Math.max(bw * scale * 1.5 + 30,.53 * W - bw * scale / 2 - 24),
       y:H * (mobile ? .34 : .5),z:120,rx:my * -5,ry:-12 + mx * 5,rz:0,s:scale,o:1,
       open:open ? .92 : .038
     };
@@ -1622,7 +1615,13 @@ function renderBook(book) {
       book.v.y = Math.max(0,book.v.y);
     }
   }
-  const x = p.x - bw / 2;
+  const open = clamp(p.open,0,1);
+  const coverAngle = open * 158 * Math.PI / 180;
+  // Follow the width that actually unfolds to the left of the hinge.
+  const reach = Math.max(0,-Math.cos(coverAngle));
+  const centerShift = state.mobile ? bw * scale * .66 * reach * reach / (reach + .10) : 0;
+  const centerX = p.x + centerShift;
+  const x = centerX - bw / 2;
   const y = p.y - bh / 2;
   const a = clamp(p.o,0,1);
   const hidden = a < .003 && book.target.o === 0;
@@ -1632,9 +1631,10 @@ function renderBook(book) {
   actor.style.opacity = a > .995 ? 1 : a.toFixed(3);
   button.style.transform = "translate3d(" + x + "px," + y + "px," + p.z + "px) rotateZ(" + p.rz +
     "deg) rotateX(" + p.rx + "deg) rotateY(" + p.ry + "deg) scale(" + scale + ")";
-  const open = clamp(p.open,0,1);
   button.style.setProperty("--open",open);
-  button.classList.toggle("show-inside",p.ry - open * 158 < -90);
+  const cameraAngle = Math.atan2(state.W / 2 - centerX + bw * scale / 2,1900 - p.z);
+  const facing = p.ry * Math.PI / 180 - coverAngle;
+  button.classList.toggle("cover-turned",Math.cos(facing-cameraAngle)<0);
   if (!state.mobile) button.style.setProperty("--gx",clamp(p.ry*2,-80,80) + "%");
   floor.style.opacity = clamp(.50 - lift * .22,.05,.55);
   floor.style.transform = "translate3d(" + (x + 8 + lift*18) + "px," + (y + bh*.48 + lift*17) + "px,-4px) rotate(" +
