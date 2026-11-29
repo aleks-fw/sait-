@@ -692,6 +692,7 @@ const forces = {
   s:[170,21], o:[90,19], open:[110,20]
 };
 const ids = Object.keys(forces);
+const swipeTrackingForce = [420,32];
 const state = {
   W:0, H:0, bw:0, bh:0, depth:0, mobile:false, ring:[], length:0,
   t:0, revealAt:0, phase:.105, phaseV:0, route:null, grid:false, category:"", query:"", results:[], active:[],
@@ -1142,6 +1143,7 @@ $("booking-form").addEventListener("submit",event => {
 const throwMessages = ["Хороший бросок.", "Карточка вернётся на место.", "Гравитация по желанию."];
 
 function trackPointer(event) {
+  if (event.pointerType === "touch") return;
   state.px = event.clientX;
   state.py = event.clientY;
   state.mx = clamp(state.px / state.W,0,1);
@@ -1174,18 +1176,36 @@ document.addEventListener("visibilitychange",() => {
   if (document.hidden) cancelStageInteraction();
 });
 
+function touchOrbitGain() {
+  return .0105 * 390 / clamp(state.W,320,530);
+}
+
+function moveTouchOrbit(drag,x,y) {
+  const dx = x - drag.startX;
+  const dy = y - drag.startY;
+  drag.axis ??= Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+  state.phase = drag.touchPhase + (drag.axis === "x" ? dx : dy) * touchOrbitGain();
+}
+
 stage.addEventListener("pointerdown", event => {
   if (!event.isPrimary || event.button !== 0 || state.drag) return;
   const button = event.target.closest(".book");
   if (state.focus !== null && button) return;
   if (state.focus === null && !button && state.grid) return;
   const tapIndex = button ? Number(button.dataset.book) : null;
-  const spinOnTouch = event.pointerType === "touch" && !state.grid;
+  const spinOnTouch = event.pointerType === "touch" && !state.grid && state.focus === null;
   const index = spinOnTouch ? null : tapIndex;
+  if (spinOnTouch) {
+    state.phaseV = 0;
+    state.mx = .5;
+    state.my = .5;
+    state.moved = false;
+  }
   trackPointer(event);
   if (button && event.pointerType !== "touch") button.focus({preventScroll:true});
   state.drag = {
     pointer:event.pointerId, index, tapIndex, startX:event.clientX, startY:event.clientY,
+    touchPhase:spinOnTouch ? state.phase : null, axis:null,
     x:event.clientX, y:event.clientY, time:event.timeStamp, vx:0, vy:0,
     moved:false, backdrop:state.focus !== null
   };
@@ -1206,7 +1226,9 @@ stage.addEventListener("pointermove", event => {
   drag.vx = mix(drag.vx,clamp(dx * (1000 / 60) / dt,-45,45),.68);
   drag.vy = mix(drag.vy,clamp(dy * (1000 / 60) / dt,-45,45),.68);
   drag.moved ||= Math.hypot(x-drag.startX,y-drag.startY) >= 6;
-  if (drag.index === null && drag.moved && !drag.backdrop) {
+  if (drag.moved && drag.touchPhase !== null) {
+    moveTouchOrbit(drag,x,y);
+  } else if (drag.index === null && drag.moved && !drag.backdrop) {
     const delta = (dx + dy * .45) * .006;
     state.phase += delta;
     state.phaseV = clamp(delta * .26,-.13,.13);
@@ -1229,9 +1251,15 @@ stage.addEventListener("pointerup", event => {
     openBook(drag.tapIndex,books[drag.tapIndex].button);
     return;
   }
+  const freshness = 1 - clamp((event.timeStamp - drag.time - 20) / 110,0,1);
+  if (moved && drag.touchPhase !== null) {
+    moveTouchOrbit(drag,event.clientX,event.clientY);
+    const speed = drag.axis === "x" ? drag.vx : drag.vy;
+    state.phaseV = state.reduced ? 0 : clamp(speed * touchOrbitGain() * freshness * .55,-.072,.072);
+    return;
+  }
   if (drag.index === null) return;
   const book = books[drag.index];
-  const freshness = 1 - clamp((event.timeStamp - drag.time - 20) / 110,0,1);
   book.v.x = drag.vx * 60 * freshness;
   book.v.y = drag.vy * 60 * freshness;
   book.v.z = 380 * freshness;
@@ -1241,6 +1269,7 @@ stage.addEventListener("pointerup", event => {
 
 for (const type of ["pointercancel","lostpointercapture"]) {
   stage.addEventListener(type,event => {
+    if (type === "lostpointercapture" && event.target !== stage) return;
     if (state.drag?.pointer === event.pointerId) releaseCapture();
   });
 }
@@ -1505,14 +1534,14 @@ function stepSpring(s, dt) {
   s.p += s.v * dt;
 }
 
-function advanceBook(book, dt) {
+function advanceBook(book, dt, followingTouch) {
   const {p,v,target} = book;
   const dragged = state.drag?.index === book.index && state.drag.moved;
   for (const id of ids) {
     if (state.reduced || (dragged && (id === "x" || id === "y" || id === "z"))) {
       p[id] = target[id]; v[id] = 0;
     } else {
-      const [k,d] = forces[id];
+      const [k,d] = followingTouch && target.o > 0 && (id === "x" || id === "y") ? swipeTrackingForce : forces[id];
       v[id] += ((target[id] - p[id]) * k - v[id] * d) * dt;
       p[id] += v[id] * dt;
     }
@@ -1632,7 +1661,7 @@ function frame(now) {
   const dt = Math.min(elapsed,.033);
   lastFrame = now;
   state.t += elapsed;
-  if (!state.reduced) {
+  if (!state.reduced && state.drag?.touchPhase == null) {
     state.phase += .035 * dt + state.phaseV * dt * 60;
     state.phaseV *= .93 ** (dt * 60);
   }
@@ -1645,8 +1674,9 @@ function frame(now) {
     focusableBook(book,position !== -1);
   }
   aimInterface(grid);
+  const followingTouch = state.drag?.axis != null;
   for (let i = 0; i < 4; i++) {
-    for (const book of books) advanceBook(book,dt/4);
+    for (const book of books) advanceBook(book,dt/4,followingTouch);
     for (const value of uiSprings) stepSpring(value,dt/4);
   }
   const depth = [...books].sort((a,b) => a.p.z - b.p.z || a.p.y - b.p.y || a.index - b.index);
