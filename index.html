@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Refresh the CSP hashes whenever the inline stylesheet or script changes. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZSY6oGrizmJYjYLceig4MQLMPhMk43WNuJpafZ8oGE8='; style-src 'sha256-0IwSr8qn3R/8Uve3iTnLejVraj9+jA6SPysx2wb2l4I='; img-src 'self' data: blob:; font-src https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2 https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsD8ah8QA.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsH8ag.woff2; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9tDfGxn8g/BQibPlM6Pdo190dlRBtm5SCrudq6CEMeY='; style-src 'sha256-Gete69wfiigd/4f7XVTC54wo1+aG0jfgPWh1mdX14qA='; img-src 'self' data: blob:; font-src https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2 https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsD8ah8QA.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsH8ag.woff2; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f1ea">
@@ -108,7 +108,25 @@ body.focus .book { cursor: default; }
   background: linear-gradient(115deg,transparent 25%,#fff9 47%,#fff1 63%,transparent 74%);
   transform: translateX(var(--gx, 0%));
 }
-.book.cover-turned .cv { transform: scaleX(-1); box-shadow: inset 0 0 0 1px var(--end); }
+.book.cover-turned .cv { transform: scaleX(-1); }
+.book.cover-turned .cv > img { visibility: hidden; }
+.book.cover-turned .cv::before, .book.cover-turned .cv::after { opacity: 0; }
+.cover-pricing {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+  gap: calc(var(--w) * .07); padding: calc(var(--w) * .1); visibility: hidden;
+  background: #fbf8f1; color: #27231c; box-shadow: inset 0 0 0 1px var(--end);
+  border-radius: inherit; text-align: left;
+}
+.book.cover-turned .cover-pricing { visibility: visible; }
+.cover-pricing strong { font: 600 calc(var(--w) * .156)/.95 var(--display); letter-spacing: -.045em; }
+.cover-rate-list { margin: 0; }
+.cover-rate {
+  display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--w) * .045);
+  border-bottom: 1px solid #382b1626; padding: calc(var(--w) * .033) 0;
+  font-size: calc(var(--w) * .072); line-height: 1.23;
+}
+.cover-amount { margin: 0; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cover-pricing small { color: #51483b; font-size: calc(var(--w) * .067); line-height: 1.35; }
 .page1 {
   transform: translateZ(calc(var(--d) / 2 - 1.5px)); background: #fbf8f1;
   box-shadow: inset 13px 0 14px -10px #35271865;
@@ -431,7 +449,7 @@ body.focus #stage { cursor: default; }
     <button id="grid" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/></svg>Сетка</button>
   </div>
 </footer>
-<section class="focus-ui" id="reader" role="dialog" aria-labelledby="book-title" aria-modal="true" hidden>
+<section class="focus-ui" id="reader" role="dialog" aria-labelledby="book-title" aria-describedby="book-prices" aria-modal="true" hidden>
   <button class="round close" id="close" type="button" aria-label="Закрыть карточку"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   <div class="focus-panel" id="focus-panel">
     <p class="eyebrow panel-item" id="book-category"></p>
@@ -443,6 +461,7 @@ body.focus #stage { cursor: default; }
       <div><dt>Для кого</dt><dd id="topic-audience"></dd></div>
     </dl>
     <p class="note panel-item" id="book-note"></p>
+    <p class="sr-only" id="book-prices"></p>
     <div class="panel-actions panel-item">
       <button class="primary" id="read" type="button" aria-pressed="true">Что разберём</button>
       <button class="secondary" id="request" type="button" aria-haspopup="dialog">Записаться</button>
@@ -493,7 +512,7 @@ body.focus #stage { cursor: default; }
       <span class="face back"></span><span class="face top"></span><span class="face bottom"></span>
       <span class="face fore"></span><span class="face spine"><span></span></span>
       <span class="face page1"><small></small><strong></strong><span class="page-note"></span><small></small></span>
-      <span class="face cover"><span class="cv"><img alt="" draggable="false"></span></span>
+      <span class="face cover"><span class="cv"><img alt="" draggable="false"><span class="cover-pricing"><strong>Стоимость</strong><span class="cover-rate-list"></span><small></small></span></span></span>
     </span></button>
   </div>
 </template>
@@ -515,21 +534,21 @@ const routes = {
   },
   zoopsychology:{
     service:behavior, categories:["Собаки","Кошки"], lead:"Зоопсихолог", prefix:"для", suffix:"собак и кошек.",
-    description:"Консультации по тревожности, туалету в неположенном месте и другим изменениям поведения.",
+    description:"Консультация и 2 недели сопровождения. 3 000–5 000 ₽ в зависимости от сложности.",
     search:"Найти тему консультации", cta:"Смотреть темы", title:"Зоопсихолог — Рядом Дома"
   }
 };
 const catalog = [
   {title:"Математика", lines:["Математика"], category:"ОГЭ · ЕГЭ (база)", service:tutoring, audience:"9 и 11 класс", duration:"50 минут", colors:["#e9dec3","#c9b996","#263a36","#222d2b","#ba4129"], art:"pencil", style:0, note:"Готовимся к ОГЭ или базовому ЕГЭ. Разбираем задания по шагам и отрабатываем темы, которые вызывают трудности."},
-  {title:"Тревожность у собак", lines:["Тревожность","у собак"], category:"Собаки", service:behavior, audience:"Владельцы собак", duration:"60 минут", colors:["#d76836","#ab3f23","#f7d297","#251e18","#f9c87a"], art:"dog", style:1, note:"Обсудим, в каких ситуациях собака тревожится, как это проявляется и что можно изменить в её повседневной обстановке."},
+  {title:"Тревожность у собак", price:4000, lines:["Тревожность","у собак"], category:"Собаки", service:behavior, audience:"Владельцы собак", duration:"60 минут", colors:["#d76836","#ab3f23","#f7d297","#251e18","#f9c87a"], art:"dog", style:1, note:"Обсудим, в каких ситуациях собака тревожится, как это проявляется и что можно изменить в её повседневной обстановке."},
   {title:"Русский язык", lines:["Русский","язык"], category:"ОГЭ · ЕГЭ", service:tutoring, audience:"9 и 11 класс", duration:"50 минут", colors:["#e9dec7","#3d5c85","#e28a53","#243e66","#5275a0"], art:"speech", style:2, note:"Разбираем экзаменационные задания, повторяем правила и тренируемся работать с текстом и письменными ответами."},
-  {title:"Тревожность у кошек", lines:["Тревожность","у кошек"], category:"Кошки", service:behavior, audience:"Владельцы кошек", duration:"60 минут", colors:["#205448","#13392d","#dbe0aa","#f4e7bd","#b7cf9c"], art:"cat", style:3, note:"Поговорим о ситуациях, которые беспокоят кошку, и о том, как её поведение меняется в разных условиях."},
+  {title:"Тревожность у кошек", price:4000, lines:["Тревожность","у кошек"], category:"Кошки", service:behavior, audience:"Владельцы кошек", duration:"60 минут", colors:["#205448","#13392d","#dbe0aa","#f4e7bd","#b7cf9c"], art:"cat", style:3, note:"Поговорим о ситуациях, которые беспокоят кошку, и о том, как её поведение меняется в разных условиях."},
   {title:"Биология", lines:["Биология"], category:"ОГЭ · ЕГЭ", service:tutoring, audience:"9 и 11 класс", duration:"60 минут", colors:["#cabae7","#a795c8","#efc84c","#302448","#a787ce"], art:"sprout", style:4, note:"Повторяем школьную биологию, учимся работать со схемами и решаем задания ОГЭ или ЕГЭ."},
-  {title:"Собака ходит в туалет дома", lines:["Собака ходит","в туалет дома"], category:"Собаки", service:behavior, audience:"Владельцы собак", duration:"60 минут", colors:["#254ba0","#173575","#ecdbbd","#f6eacb","#7fbee2"], art:"fox", style:3, note:"Если собака ходит в туалет в неположенном месте, обсудим режим прогулок, изменения дома и обстоятельства, в которых это случается."},
+  {title:"Собака ходит в туалет дома", price:3000, lines:["Собака ходит","в туалет дома"], category:"Собаки", service:behavior, audience:"Владельцы собак", duration:"60 минут", colors:["#254ba0","#173575","#ecdbbd","#f6eacb","#7fbee2"], art:"fox", style:3, note:"Если собака ходит в туалет в неположенном месте, обсудим режим прогулок, изменения дома и обстоятельства, в которых это случается."},
   {title:"Химия", lines:["Химия"], category:"ОГЭ", service:tutoring, audience:"9 класс", duration:"50 минут", colors:["#e95138","#b23b2a","#ffe09a","#2e2119","#f8c86c"], art:"molecule", style:1, note:"Готовимся к ОГЭ по химии. Разбираем формулы, уравнения реакций и расчётные задачи."},
-  {title:"Кошка ходит мимо лотка", lines:["Кошка ходит","мимо лотка"], category:"Кошки", service:behavior, audience:"Владельцы кошек", duration:"60 минут", colors:["#a9b0a6","#7d8d82","#26372e","#1d332b","#eae0b8"], art:"cat", style:2, note:"Разберём, как расположение лотка, наполнитель и перемены дома могут влиять на туалетные привычки кошки."},
+  {title:"Кошка ходит мимо лотка", price:3000, lines:["Кошка ходит","мимо лотка"], category:"Кошки", service:behavior, audience:"Владельцы кошек", duration:"60 минут", colors:["#a9b0a6","#7d8d82","#26372e","#1d332b","#eae0b8"], art:"cat", style:2, note:"Разберём, как расположение лотка, наполнитель и перемены дома могут влиять на туалетные привычки кошки."},
   {title:"Обществознание", lines:["Общество-","знание"], category:"ОГЭ · ЕГЭ", service:tutoring, audience:"9 и 11 класс", duration:"60 минут", colors:["#da6392","#aa416d","#ffdb88","#45223c","#ffcf93"], art:"bell", style:4, note:"Разбираем понятия на понятных примерах и тренируемся формулировать ответы на задания ОГЭ или ЕГЭ."},
-  {title:"Изменения поведения", lines:["Изменения","поведения"], category:"Собаки · Кошки", service:behavior, audience:"Владельцы питомцев", duration:"60 минут", colors:["#272522","#171612","#d6da8a","#e9e3bf","#cfce77"], art:"dog", style:3, note:"Обсудим нежелательное или новое поведение собаки или кошки: когда оно началось, в каких ситуациях возникает и что уже пробовали."},
+  {title:"Изменения поведения", price:5000, lines:["Изменения","поведения"], category:"Собаки · Кошки", service:behavior, audience:"Владельцы питомцев", duration:"60 минут", colors:["#272522","#171612","#d6da8a","#e9e3bf","#cfce77"], art:"dog", style:3, note:"Обсудим нежелательное или новое поведение собаки или кошки: когда оно началось, в каких ситуациях возникает и что уже пробовали."},
   {title:"Литература", lines:["Литература"], category:"ОГЭ · ЕГЭ", service:tutoring, audience:"9 и 11 класс", duration:"60 минут", colors:["#eee7d9","#cdc2ae","#c64835","#982e24","#cb4833"], art:"desk", style:0, note:"Разбираем произведения и экзаменационные задания. Учимся подкреплять свои мысли примерами из текста."},
   {title:"География", lines:["География"], category:"ОГЭ", service:tutoring, audience:"9 класс", duration:"50 минут", colors:["#e5d451","#c2b235","#233c34","#273c2f","#faf0aa"], art:"globe", style:2, note:"Готовимся к ОГЭ по географии. Тренируемся читать карты, работать с данными и решать экзаменационные задания."}
 ];
@@ -753,10 +772,46 @@ const state = {
   nextFlip:2.6, flipIndex:0, flipBook:0, toastUntil:0, reduced:motionPreference.matches
 };
 
+const priceNumber = new Intl.NumberFormat("ru-RU");
+const tutoringRates = [
+  {name:"ЕГЭ",amount:900,exam:true}, {name:"ОГЭ",amount:800,exam:true}, {name:"Обычное занятие",amount:700}
+];
+
+function formatPrice(amount) {
+  return priceNumber.format(amount) + " ₽";
+}
+
+function getPricing(book) {
+  if (book.service === behavior) return {
+    rates:[{name:"Консультация",amount:book.price}], note:"Включены 2 недели сопровождения"
+  };
+  const rates = tutoringRates.filter(rate => !rate.exam || book.category.includes(rate.name))
+    .map(rate => rate.name === "ЕГЭ" && book.category.includes("(база)") ? {...rate,name:"ЕГЭ (база)"} : rate);
+  return {rates,note:"За одно занятие"};
+}
+
+function populatePriceCover(cover,pricing) {
+  const list = cover.querySelector(".cover-rate-list");
+  for (const rate of pricing.rates) {
+    const row = document.createElement("span");
+    row.className = "cover-rate";
+    const label = document.createElement("span");
+    const value = document.createElement("span");
+    label.textContent = rate.name;
+    value.className = "cover-amount";
+    value.textContent = formatPrice(rate.amount);
+    row.append(label,value);
+    list.append(row);
+  }
+  cover.querySelector("small").textContent = pricing.note;
+}
+
 function createBook(book, index) {
   const actor = $("book-template").content.firstElementChild.cloneNode(true);
   const button = actor.querySelector(".book");
   const image = actor.querySelector(".cv img");
+  const pricing = getPricing(book);
+  populatePriceCover(actor.querySelector(".cover-pricing"),pricing);
   button.dataset.book = index;
   button.setAttribute("aria-label", "Открыть «" + book.title + "»");
   const page = actor.querySelector(".page1");
@@ -771,7 +826,7 @@ function createBook(book, index) {
   actor.style.opacity = "0";
   stage.append(actor);
   return {
-    ...book, data:book, index, actor, button, image, floor:actor.querySelector(".floor"),
+    ...book, data:book, index, actor, button, image, pricing, floor:actor.querySelector(".floor"),
     seed:Math.sin(index * 91.7) * .5 + .5, tilt:tilts[index], rank:index,
     p:{x:0,y:0,z:-70,rx:0,ry:0,rz:tilts[index],s:.15,o:0,open:0},
     v:Object.fromEntries(ids.map(id => [id,0])),
@@ -1079,6 +1134,8 @@ function fillPanel(book) {
   $("topic-length").textContent = book.duration;
   $("topic-audience").textContent = book.audience;
   $("book-note").textContent = book.note;
+  const prices = book.pricing.rates.map(rate => rate.name + " " + formatPrice(rate.amount));
+  $("book-prices").textContent = prices.join(". ") + ". " + book.pricing.note + ".";
   $("read").setAttribute("aria-pressed","true");
 }
 
