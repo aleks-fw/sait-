@@ -77,10 +77,13 @@ body.focus .book { cursor: default; }
   transform: translateX(var(--gx, 0%));
 }
 .inside {
+  visibility: hidden;
   transform: rotateY(180deg) translateZ(.8px);
   background: radial-gradient(ellipse at 30% 10%,#ffffff18,transparent 72%), var(--end);
   box-shadow: inset 0 0 0 calc(var(--w) * .032) var(--cover), inset -12px 0 20px #22140940;
 }
+.book.show-inside .inside { visibility: visible; }
+.book.show-inside .cv { visibility: hidden; }
 .page1 {
   transform: translateZ(calc(var(--d) / 2 - 1.5px)); background: #fbf8f1;
   box-shadow: inset 13px 0 14px -10px #35271865;
@@ -273,6 +276,11 @@ body.focus #stage { cursor: default; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0; }
 @media (max-width: 759px) {
   :root { --bw: min(30vw,140px); }
+  .floor {
+    filter: none;
+    background: radial-gradient(ellipse,#3a2c1c50 0%,#3a2c1c25 48%,transparent 73%);
+  }
+  .cv::after { mix-blend-mode: normal; opacity: .14; transform: none; }
   .count, .hints { display: none; }
   .wordmark { margin-top: 16px; margin-bottom: 11px; font-size: 24px; text-shadow: 0 0 9px var(--paper), 0 0 4px var(--paper); }
   .booking-wrap { right: 12px; top: 16px; }
@@ -546,9 +554,9 @@ const drawing = {
   },
 };
 
-function coverImage(book, width) {
-  book.images ??= new Map();
-  if (book.images.has(width)) return book.images.get(width);
+function coverImage(book) {
+  if (book.imagePromise) return book.imagePromise;
+  const width = state.mobile ? 360 : 480;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = Math.round(width * 1.327);
@@ -622,15 +630,26 @@ function coverImage(book, width) {
   }
   // A very light ink fleck makes the flat cover ink read as printed stock.
   let seed = (catalog.indexOf(book) + 1) * 943;
-  for (let i = 0; i < 1800; i++) {
+  for (let i = 0; i < width * 2; i++) {
     seed = (seed * 16807) % 2147483647;
     const x = seed % 300;
     seed = (seed * 16807) % 2147483647;
     rect(x, seed % 398, .65, .65, i % 3 ? ink + "23" : paper + "80");
   }
-  const url = canvas.toDataURL("image/png");
-  book.images.set(width, url);
-  return url;
+  book.imagePromise = new Promise(resolve => {
+    canvas.toBlob(blob => resolve(blob ? URL.createObjectURL(blob) : canvas.toDataURL("image/png")),
+      "image/webp",.90);
+  });
+  return book.imagePromise;
+}
+
+function setCoverImage(image, book) {
+  if (image.dataset.cover === book.title) return;
+  image.dataset.cover = book.title;
+  image.decoding = "async";
+  coverImage(book).then(url => {
+    if (image.dataset.cover === book.title) image.src = url;
+  });
 }
 
 const stage = $("stage");
@@ -701,14 +720,13 @@ function createBook(book, index) {
   page.children[2].textContent = book.note;
   page.children[3].textContent = book.audience + " · " + book.duration;
   actor.querySelector(".spine span").textContent = book.title;
-  image.src = coverImage(book, 900);
   actor.style.setProperty("--cover", book.colors[0]);
   actor.style.setProperty("--spine", book.colors[1]);
   actor.style.setProperty("--end", book.colors[2]);
   actor.style.opacity = "0";
   stage.append(actor);
   return {
-    ...book, data:book, index, actor, button, floor:actor.querySelector(".floor"),
+    ...book, data:book, index, actor, button, image, floor:actor.querySelector(".floor"),
     seed:Math.sin(index * 91.7) * .5 + .5, tilt:tilts[index], rank:index,
     p:{x:0,y:0,z:-70,rx:0,ry:0,rz:tilts[index],s:.15,o:0,open:0},
     v:Object.fromEntries(ids.map(id => [id,0])),
@@ -819,7 +837,7 @@ function entry(book, term) {
   const image = new Image();
   image.alt = "";
   image.style.backgroundColor = book.colors[0];
-  image.src = coverImage(book.data,120);
+  setCoverImage(image,book.data);
   const text = document.createElement("span");
   const title = document.createElement("strong");
   const subtitle = document.createElement("small");
@@ -842,6 +860,7 @@ function emptyMessage(parent, message) {
 function renderResults() {
   resultNode.replaceChildren();
   const term = normalize(state.query.trim());
+  if (!term) return;
   if (!state.results.length) {
     emptyMessage(resultNode, "Ничего не найдено…");
     return;
@@ -1002,7 +1021,7 @@ function shuffle() {
 function setMiniFace(face, index) {
   const pool = routeBooks();
   const book = pool[mod(index,pool.length)];
-  face.src = coverImage(book.data,160);
+  setCoverImage(face,book.data);
   face.style.backgroundColor = book.colors[0];
 }
 
@@ -1160,11 +1179,13 @@ stage.addEventListener("pointerdown", event => {
   const button = event.target.closest(".book");
   if (state.focus !== null && button) return;
   if (state.focus === null && !button && state.grid) return;
-  const index = button ? Number(button.dataset.book) : null;
+  const tapIndex = button ? Number(button.dataset.book) : null;
+  const spinOnTouch = event.pointerType === "touch" && !state.grid;
+  const index = spinOnTouch ? null : tapIndex;
   trackPointer(event);
   if (button && event.pointerType !== "touch") button.focus({preventScroll:true});
   state.drag = {
-    pointer:event.pointerId, index, startX:event.clientX, startY:event.clientY,
+    pointer:event.pointerId, index, tapIndex, startX:event.clientX, startY:event.clientY,
     x:event.clientX, y:event.clientY, time:event.timeStamp, vx:0, vy:0,
     moved:false, backdrop:state.focus !== null
   };
@@ -1199,17 +1220,17 @@ stage.addEventListener("pointerup", event => {
   const drag = state.drag;
   if (!drag || event.pointerId !== drag.pointer) return;
   releaseCapture();
+  const moved = drag.moved || Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY) >= 6;
   if (drag.backdrop) {
-    if (!drag.moved) closeBook();
+    if (!moved) closeBook();
+    return;
+  }
+  if (!moved && drag.tapIndex !== null) {
+    openBook(drag.tapIndex,books[drag.tapIndex].button);
     return;
   }
   if (drag.index === null) return;
   const book = books[drag.index];
-  const moved = drag.moved || Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY) >= 6;
-  if (!moved) {
-    openBook(drag.index,book.button);
-    return;
-  }
   const freshness = 1 - clamp((event.timeStamp - drag.time - 20) / 110,0,1);
   book.v.x = drag.vx * 60 * freshness;
   book.v.y = drag.vy * 60 * freshness;
@@ -1512,12 +1533,17 @@ function renderBook(book) {
   const x = p.x - bw / 2;
   const y = p.y - bh / 2;
   const a = clamp(p.o,0,1);
+  const hidden = a < .003 && book.target.o === 0;
+  if (actor.hidden !== hidden) actor.hidden = hidden;
+  if (hidden) return;
   const lift = Math.max(0,p.z) / 120;
   actor.style.opacity = a > .995 ? 1 : a.toFixed(3);
   button.style.transform = "translate3d(" + x + "px," + y + "px," + p.z + "px) rotateZ(" + p.rz +
     "deg) rotateX(" + p.rx + "deg) rotateY(" + p.ry + "deg) scale(" + scale + ")";
-  button.style.setProperty("--open",clamp(p.open,0,1));
-  button.style.setProperty("--gx",clamp(p.ry*2,-80,80) + "%");
+  const open = clamp(p.open,0,1);
+  button.style.setProperty("--open",open);
+  button.classList.toggle("show-inside",p.ry - open * 158 < -90);
+  if (!state.mobile) button.style.setProperty("--gx",clamp(p.ry*2,-80,80) + "%");
   floor.style.opacity = clamp(.50 - lift * .22,.05,.55);
   floor.style.transform = "translate3d(" + (x + 8 + lift*18) + "px," + (y + bh*.48 + lift*17) + "px,-4px) rotate(" +
     p.rz + "deg) scale(" + (scale * (1 + lift * .21)) + "," + (scale * .85) + ")";
@@ -1630,6 +1656,8 @@ function frame(now) {
   });
   renderInterface();
   renderTooltip();
+  const unpainted = state.active.find(book => !book.image.dataset.cover);
+  if (unpainted) setCoverImage(unpainted.image,unpainted.data);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
