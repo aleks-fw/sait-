@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Refresh the CSP hashes whenever the inline stylesheet or script changes. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9+ZW1GRL9iTt4kzXM6K4f9gzNQIaLKoHJSHOnMHJGrE='; style-src 'sha256-V5Yy++66g9goxrFyDvU4SrSIObmk6nWkPQRXTcahLcA='; img-src 'self' data: blob:; font-src https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2 https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsD8ah8QA.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsH8ag.woff2; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MpkxrJIYcKf8sRc/ZZShpA+9uzupIq2H9qqUvVfCyp0='; style-src 'sha256-5c8GQ77eSNgogBP3TUor7/edZAXPzo8McAO01eRmG0s='; img-src 'self' data: blob:; font-src https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2 https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsD8ah8QA.woff2 https://fonts.gstatic.com/s/intertight/v9/NGSwv5HMAFg6IuGlBNMjxLsH8ag.woff2; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f1ea">
@@ -393,6 +393,27 @@ body.focus #stage { cursor: default; }
   body[data-route="zoopsychology"] .hero h1 { font-size: min(9.3vw,9vh); }
   .subline { margin-block: 10px 12px; }
 }
+@media (orientation: landscape) and (max-height: 500px) {
+  .focus-ui .booking-wrap { display: none; }
+  .focus-panel {
+    inset: calc(50% + (var(--safe-top) - var(--safe-bottom)) / 2) calc(20px + var(--safe-right)) auto 56%;
+    width: auto; max-height: calc(100% - 28px - var(--safe-top) - var(--safe-bottom));
+    display: block; transform: translateY(-50%); overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; padding: 4px 6px 6px 0;
+  }
+  .focus-panel h2 { font-size: clamp(22px,3.35vw,32px); line-height: 1.02; overflow-wrap: anywhere; }
+  .focus-panel .eyebrow { margin-bottom: 7px; }
+  .focus-panel .service-line { margin: 6px 0 10px; font-size: 12px; }
+  .focus-panel .meta { padding-block: 7px; }
+  .focus-panel .note { display: block; font-size: 12px; line-height: 1.45; margin: 10px 0 12px; }
+  .focus-panel .panel-actions { margin-top: 0; }
+  .focus-panel .panel-actions button { min-height: 38px; }
+  .focus-nav {
+    left: var(--safe-left); width: calc(55% - var(--safe-left)); transform: none;
+    justify-content: center; bottom: calc(10px + var(--safe-bottom));
+  }
+  .focus-nav button { width: 44px; height: 44px; }
+}
 @media (prefers-contrast: more) {
   .subline { color: #625c50; }
 }
@@ -764,8 +785,9 @@ const forces = {
 };
 const ids = Object.keys(forces);
 const swipeTrackingForce = [420,32];
+const landscapeReader = matchMedia("(orientation: landscape) and (max-height: 500px)");
 const state = {
-  W:0, H:0, bw:0, bh:0, depth:0, mobile:false, ring:[], length:0,
+  W:0, H:0, bw:0, bh:0, depth:0, mobile:false, compactReader:false, readerLeft:0, readerTop:0, readerBottom:0, ring:[], length:0,
   t:0, revealAt:0, phase:.105, phaseV:0, route:null, grid:false, category:"", query:"", results:[], active:[],
   searchOpen:false, selection:-1, focus:null, focusTime:0, read:true,
   returnTo:null, hover:null, mx:.5, my:.5, px:0, py:0, moved:false, drag:null,
@@ -887,6 +909,11 @@ function resize() {
   state.W = stage.clientWidth;
   state.H = stage.clientHeight;
   state.mobile = state.W < 760;
+  state.compactReader = landscapeReader.matches;
+  const safeArea = getComputedStyle(document.documentElement);
+  state.readerLeft = Number.parseFloat(safeArea.getPropertyValue("--safe-left")) || 0;
+  state.readerTop = Number.parseFloat(safeArea.getPropertyValue("--safe-top")) || 0;
+  state.readerBottom = Number.parseFloat(safeArea.getPropertyValue("--safe-bottom")) || 0;
   state.bw = state.mobile ? Math.min(state.W * .30,140) : clamp(state.W * .128,130,230);
   state.bh = state.bw * 1.327;
   state.depth = state.bw * .085;
@@ -1468,7 +1495,7 @@ document.addEventListener("keydown", event => {
       event.preventDefault();
     }
     if (event.key === "Tab") {
-      const controls = [...readerNode.querySelectorAll("button")].filter(button => !button.closest("[hidden]"));
+      const controls = [...readerNode.querySelectorAll("button")].filter(button => button.getClientRects().length > 0);
       const first = controls[0];
       const last = controls[controls.length - 1];
       if (event.shiftKey && document.activeElement === first) {
@@ -1605,16 +1632,30 @@ function placement(book, position, grid, mx, my) {
 }
 
 function targets(book, position, grid, mx, my) {
-  const {W,H,bw,bh,mobile} = state;
+  const {W,H,bw,bh,mobile,compactReader,readerLeft} = state;
   const target = placement(book, Math.max(0,position),grid,mx,my);
   const drag = state.drag;
   if (state.focus === book.index) {
-    const scale = mobile ? Math.min(1.6,.56*H/bh,.43*W/bw,(H < 650 ? .38 : .46)*H/bh) :
-      Math.min(1.6,.56*H/bh);
+    const railWidth = .55 * W - readerLeft;
+    const stacked = mobile && !compactReader;
+    let scale = Math.min(1.6,.56 * H / bh);
+    let x = Math.max(bw * scale * 1.5 + 30,.53 * W - bw * scale / 2 - 24);
+    let y = H * (stacked ? .34 : .5);
+    if (compactReader) {
+      const railTop = state.readerTop + 64;
+      const railBottom = H - state.readerBottom - 64;
+      const railHeight = Math.max(1,railBottom - railTop);
+      scale = Math.min(scale,.43 * railWidth / bw,.90 * railHeight / bh);
+      x = readerLeft + railWidth / 2;
+      y = railTop + railHeight / 2;
+    } else if (stacked) {
+      scale = Math.min(scale,.43 * W / bw,(H < 650 ? .38 : .46) * H / bh);
+      x = W / 2;
+    }
     const open = state.read && (state.reduced || state.t - state.focusTime >= .65);
     return {
-      x:mobile ? W * .5 : Math.max(bw * scale * 1.5 + 30,.53 * W - bw * scale / 2 - 24),
-      y:H * (mobile ? .34 : .5),z:120,rx:my * -5,ry:-12 + mx * 5,rz:0,s:scale,o:1,
+      x,
+      y,z:120,rx:my * -5,ry:-12 + mx * 5,rz:0,s:scale,o:1,
       open:open ? .92 : .038
     };
   }
@@ -1675,7 +1716,7 @@ function renderBook(book) {
   const coverAngle = open * 158 * Math.PI / 180;
   // Follow the width that actually unfolds to the left of the hinge.
   const reach = Math.max(0,-Math.cos(coverAngle));
-  const centerShift = state.mobile ? bw * scale * .66 * reach * reach / (reach + .10) : 0;
+  const centerShift = state.mobile || state.compactReader ? bw * scale * .66 * reach * reach / (reach + .10) : 0;
   const centerX = p.x + centerShift;
   const x = centerX - bw / 2;
   const y = p.y - bh / 2;
